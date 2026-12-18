@@ -1,0 +1,2760 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Sputy9 — Música & Radio</title>
+  <style>
+    :root {
+      --bg: #0b0d14; --card: #131724; --border: #252b3d;
+      --accent: #a855f7; --cyan: #38bdf8; --green: #10b981; --red: #ef4444;
+      --text: #f1f5f9; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    html, body {
+      overscroll-behavior-y: contain;
+    }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 72px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11,13,20,0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(16,185,129,0.16); color: var(--green); border: 1px solid rgba(16,185,129,0.4);
+    }
+    .pill.off { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    main { padding: 14px; max-width: 560px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+    .np-title { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+    .np-artist { font-size: 13px; color: var(--cyan); margin-bottom: 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      background: #1e2436; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.green { background: #059669; border-color: var(--green); color: #fff; }
+    button.danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    input, textarea {
+      width: 100%; background: #0d1019; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; margin-bottom: 8px;
+    }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .q-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 9px 10px; border-radius: 10px; background: #0f1320; margin-bottom: 6px;
+      border: 1px solid transparent; transition: transform 0.12s ease, border-color 0.12s ease;
+      user-select: none; -webkit-user-select: none;
+    }
+    .q-item.playing { border-color: var(--cyan); background: rgba(56,189,248,0.12); }
+    .q-item.played { opacity: 0.68; border-color: rgba(16,185,129,0.28); }
+    .q-item.dragging { opacity: 0.45; border-color: var(--accent); background: rgba(168,85,247,0.18); }
+    .q-item.drag-over { border-top: 2px solid var(--cyan); }
+    .drag-handle {
+      color: var(--muted); font-size: 16px; padding: 6px 6px 6px 2px; cursor: grab;
+      touch-action: none; flex-shrink: 0; line-height: 1;
+    }
+    .badge-played {
+      display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 700;
+      background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4);
+      margin-left: 4px; vertical-align: middle;
+    }
+    .badge-live {
+      display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 700;
+      background: rgba(56,189,248,0.2); color: var(--cyan); border: 1px solid rgba(56,189,248,0.5);
+      margin-left: 4px; vertical-align: middle;
+    }
+    #blockModal {
+      position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,0.72);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-sheet {
+      width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto;
+      background: var(--card); border-top: 1px solid var(--accent);
+      border-radius: 18px 18px 0 0; padding: 16px;
+    }
+    .q-meta { min-width: 0; flex: 1; }
+    .q-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .q-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg { padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
+    .msg.user { background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35); margin-left: 24px; }
+    .msg.model { background: #161b2c; border: 1px solid var(--border); margin-right: 16px; }
+    .sticky-search {
+      position: sticky; top: 53px; z-index: 15;
+      background: rgba(19,23,36,0.97); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .search-wrap {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+    }
+    .search-wrap input { margin-bottom: 0; flex: 1; }
+    .clear-btn {
+      padding: 9px 11px; font-size: 13px; flex-shrink: 0;
+      background: rgba(239,68,68,0.16); color: #fca5a5; border-color: rgba(239,68,68,0.35);
+    }
+    .mode-switch {
+      display: inline-flex; background: #0f1320; border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px; gap: 2px;
+    }
+    .mode-switch button {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: none; background: transparent; color: var(--muted);
+    }
+    .mode-switch button.active {
+      background: var(--accent); color: #fff;
+    }
+    .mode-switch button.active.personal {
+      background: var(--green); color: #fff;
+    }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
+      background: #0f1320; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+    }
+    nav.personal-nav {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    nav button {
+      border: none; border-radius: 0; background: transparent; color: var(--muted);
+      font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    nav button.active { color: var(--accent); }
+    #loginOverlay {
+      position: fixed; inset: 0; z-index: 50; background: var(--bg);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: #059669; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; display: none; z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div id="loginOverlay">
+    <div class="card" style="width:100%; max-width:340px; text-align:center;">
+      <h2 style="margin-bottom:6px;">🎧 Sputy9</h2>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Tu música sin anuncios · Acceso con PIN</p>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+        <input id="pinInput" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               placeholder="Ingresa tu PIN de acceso..." style="margin-bottom:0; flex:1;"
+               onkeydown="if(event.key==='Enter') doLogin()" />
+        <button type="button" style="padding:10px 11px;" title="Ver PIN"
+                onclick="const p=document.getElementById('pinInput'); p.type=(p.type==='password'?'text':'password');">👁️</button>
+      </div>
+      <button class="primary" style="width:100%;" onclick="doLogin()">Entrar</button>
+      <p id="loginErr" style="color:#fca5a5; font-size:12px; margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <div class="mode-switch" id="modeSwitchBox">
+        <button id="modeRadioBtn" class="active" onclick="setAppMode('radio')">📻 Radio</button>
+        <button id="modePersonalBtn" onclick="setAppMode('personal')">🎧 Personal</button>
+      </div>
+      <div id="guestBrandBadge" style="display:none; font-weight:800; font-size:14px; color:var(--green);">🎧 Mi Música</div>
+      <button style="padding:4px 8px; font-size:12px; border-radius:999px;" title="Actualizar datos sin cortar la música" onclick="refreshState(); fetchPersonalPlaylists(); showToast('🔄 Datos actualizados');">🔄</button>
+      <button style="padding:4px 8px; font-size:12px; border-radius:999px; color:#fde68a;" title="Estadísticas, nuevas descargas y duplicados" onclick="openStatsModal()">📊</button>
+      <button id="adminUsersBtn" style="padding:4px 8px; font-size:12px; border-radius:999px; display:none; color:#d8b4fe;" title="Crear y gestionar cuentas personales" onclick="openUsersModal()">👥</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px;" id="radioStatusGroup">
+        <span style="font-size:12px; color:var(--muted);" id="listenersTxt">👥 0</span>
+        <span class="pill off" id="onAirPill">OFFLINE</span>
+      </div>
+      <button style="padding:4px 7px; font-size:11px; border-radius:999px; color:var(--muted);" title="Cerrar sesión / Cambiar cuenta" onclick="doLogout()">🚪</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: CABINA -->
+    <section id="tab-cabina" class="tab-view active">
+      <div class="card">
+        <div class="label">Sonando Ahora</div>
+        <div class="np-title" id="npTitle">Esperando señal...</div>
+        <div class="np-artist" id="npArtist">--</div>
+        <audio controls preload="none" style="width:100%; height:36px;">
+          <source src="/radio.ogg" type="audio/ogg" />
+        </audio>
+      </div>
+
+      <div class="card">
+        <div class="label">Controles de Cabina</div>
+        <div class="grid2" style="margin-bottom:8px;">
+          <button onclick="sendCmd('next_track', {})">⏭️ Siguiente</button>
+          <button onclick="sendCmd('crossfade', {durationSec:3.0})">🎚️ Crossfade</button>
+        </div>
+        <div class="grid2" style="margin-bottom:8px;">
+          <button class="primary" onclick="sendCmd('play_varied', {count:25})">🔀 AutoDJ 24/7</button>
+          <button id="toggleRadioBtn" class="green" onclick="toggleRadio()">📡 ON AIR</button>
+        </div>
+        <button style="width:100%; font-size:12px; color:#d8b4fe;" onclick="sendCmd('organize_downloads', {}); showToast('🧹 Limpiando duplicados y ordenando descargas...');">🧹 Limpiar Duplicados y Ordenar Descargas</button>
+      </div>
+
+      <div class="card" id="blocksCard">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <div>
+            <div class="label" style="margin:0;">Bloques Programados</div>
+            <div style="font-size:10px; color:var(--muted);">Arrastra ☰ para ordenar · Pulsa ▶ para reproducir</div>
+          </div>
+          <button class="primary" style="padding:5px 9px; font-size:11px;" onclick="promptNewBlock()">➕ Nuevo</button>
+        </div>
+        <div id="blocksList"><p style="font-size:12px; color:var(--muted); padding:6px 0;">Sin bloques aún. Crea uno o agrégalos desde 📚 Temas.</p></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COLA -->
+    <section id="tab-cola" class="tab-view">
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+        <div>
+          <div class="label" style="margin:0;">Cola de Reproducción</div>
+          <div style="font-size:14px; font-weight:700;" id="queueSummary">0 pistas · 0 min</div>
+          <div style="font-size:10px; color:var(--muted); margin-top:2px;">Arrastra ☰ para ordenar · Doble toque para Crossfade directo</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button onclick="scrollToPlaying(true)" style="padding:7px 9px; font-size:11px;">📍 Actual</button>
+          <button onclick="sendCmd('shuffle_queue',{}); showToast('🔀 Cola pendiente revuelta');" style="padding:7px 9px; font-size:11px; color:#d8b4fe;">🔀 Revolver</button>
+          <button id="autoRemBtn" onclick="toggleAutoRemove()" style="padding:7px 9px; font-size:11px;">Auto-quitar: OFF</button>
+        </div>
+      </div>
+      <div id="queueList"></div>
+    </section>
+
+    <!-- TAB 3: CHAT IA -->
+    <section id="tab-chat" class="tab-view">
+      <div id="chatBox" style="max-height:58vh; overflow-y:auto; margin-bottom:10px;"></div>
+      <div class="card" style="margin-bottom:0;">
+        <textarea id="chatInput" rows="2" placeholder="Pide listas, bloques o cambios a Gemini..."></textarea>
+        <button class="primary" style="width:100%;" onclick="sendChat()">✨ Enviar a Gemini DJ</button>
+      </div>
+    </section>
+
+    <!-- TAB 5: BIBLIOTECA DE TEMAS -->
+    <section id="tab-temas" class="tab-view">
+      <div class="card sticky-search">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <div class="label" style="margin:0;">Todos los Temas Registrados</div>
+          <span id="libCountTxt" style="font-size:11px; color:var(--cyan);">Cargando...</span>
+        </div>
+        <div class="search-wrap">
+          <input id="libSearchInput" type="search" placeholder="Buscar canción, artista o carpeta..." oninput="onLibSearchInput()" />
+          <button class="clear-btn" title="Borrar búsqueda" onclick="clearLibSearch()">✕</button>
+        </div>
+        <div style="font-size:10px; color:var(--muted);">Pulsa ▶ para pre-escuchar en tu teléfono · Toca un tema para opciones</div>
+      </div>
+
+      <div class="card" id="previewBar" style="display:none; border-color:var(--cyan); padding:10px 12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:10px; color:var(--cyan); font-weight:700;">🎧 PRE-ESCUCHA EN TU TELÉFONO (NO SALE AL AIRE)</div>
+            <div id="previewTitle" style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">--</div>
+          </div>
+          <button class="danger" style="padding:5px 9px; font-size:11px;" onclick="stopPreview()">⏹</button>
+        </div>
+        <audio id="previewAudio" controls style="width:100%; height:34px;"></audio>
+      </div>
+
+      <div id="libResults"></div>
+      <button id="libLoadMoreBtn" style="width:100%; display:none; margin-top:6px;" onclick="loadLibraryPage(false)">Cargar más resultados...</button>
+
+      <div id="ytFallbackBox" style="display:none; margin-top:12px;">
+        <div class="card" style="border-color:rgba(239,68,68,0.45);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <div class="label" style="margin:0; color:#fca5a5;">▶ Opciones en YouTube para descargar</div>
+            <span id="ytSearchStatus" style="font-size:11px; color:var(--muted);"></span>
+          </div>
+          <div id="ytResults"></div>
+          <button id="ytLoadMoreBtn" style="width:100%; margin-top:8px; display:none; color:#fca5a5;" onclick="loadMoreYouTubeRadio()">➕ Cargar más opciones de YouTube...</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SALUDO -->
+    <section id="tab-saludo" class="tab-view">
+      <div class="card">
+        <div class="label">Enviar Saludo en Vivo (Voz Gratis)</div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Se genera el audio en español mencionando solo <b>Radio Patiperro</b> y se pone como siguiente pista en la cola.
+        </p>
+        <input id="greetName" placeholder="Nombre (ej. Juan)" />
+        <input id="greetCity" placeholder="Ciudad / País (ej. Chile)" />
+        <textarea id="greetMsg" rows="3" placeholder="Mensaje opcional (ej. ¡Gracias por escucharnos desde Santiago!)"></textarea>
+        <button class="primary" style="width:100%;" onclick="sendGreeting()">🎤 Generar Saludo y Poner en Cola</button>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- MODO PERSONAL: REPRODUCTOR PRIVADO EN TU TELÉFONO (SIN ANUNCIOS)   -->
+    <!-- ================================================================== -->
+
+    <!-- PERSONAL TAB 1: REPRODUCTOR -->
+    <section id="tab-p-player" class="tab-view">
+      <div class="card sticky-search" style="border-color:rgba(16,185,129,0.45); text-align:left; padding:8px 10px;">
+        <div id="pNowTitle" style="font-size:15px; font-weight:800; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Elige una lista o canción</div>
+        <div id="pNowArtist" style="font-size:12px; color:var(--cyan); width:100%; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">--</div>
+
+        <audio id="pAudio" controls playsinline style="width:100%; height:34px; margin-bottom:6px;"></audio>
+
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px;">
+          <button style="padding:5px 2px; font-size:12px; border-radius:8px;" onclick="pToggleShuffle()" id="pShuffleBtn" title="Aleatorio">🔀</button>
+          <button style="padding:5px 2px; font-size:12px; border-radius:8px;" onclick="pPrev()" title="Anterior">⏮️</button>
+          <button class="green" style="padding:5px 2px; font-size:13px; border-radius:8px;" onclick="pTogglePlay()" id="pPlayBtn" title="Play/Pausa">▶</button>
+          <button style="padding:5px 2px; font-size:12px; border-radius:8px;" onclick="pNext()" title="Siguiente">⏭️</button>
+          <button style="padding:5px 2px; font-size:12px; border-radius:8px;" onclick="pToggleRepeat()" id="pRepeatBtn" title="Repetir lista">🔁</button>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+        <div>
+          <div class="label" style="margin:0;">Cola Personal en tu Teléfono</div>
+          <div style="font-size:13px; font-weight:700;" id="pQueueSummary">0 pistas</div>
+          <div id="pActivePlLabel" style="font-size:10px; color:var(--green); display:none;"></div>
+        </div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button id="pOverwritePlBtn" class="green" style="padding:6px 9px; font-size:11px;" title="Guardar cambios en la misma lista" onclick="pOverwriteActivePlaylist()">💾 Guardar</button>
+          <button style="padding:6px 9px; font-size:11px; color:#d8b4fe;" title="Guardar como una lista nueva" onclick="pSaveQueueAsPlaylist()">➕ Nueva</button>
+          <button class="danger" style="padding:6px 9px; font-size:11px;" onclick="pClearQueue()">Limpiar</button>
+        </div>
+      </div>
+      <div id="pQueueList"></div>
+    </section>
+
+    <!-- PERSONAL TAB 2: MIS LISTAS (GUARDADAS EN TU PC) -->
+    <section id="tab-p-lists" class="tab-view">
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <div class="label" style="margin:0;">Mis Listas Personales</div>
+          <div style="font-size:11px; color:var(--muted);">Guardadas en tu PC · Edítalas o compártelas con 🤝</div>
+        </div>
+        <button class="green" style="padding:7px 11px; font-size:12px;" onclick="pCreatePlaylistPrompt()">➕ Nueva</button>
+      </div>
+      <div id="pPlaylistsContainer"></div>
+
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; border-color:rgba(168,85,247,0.45);">
+        <div>
+          <div class="label" style="margin:0; color:#d8b4fe;">🤝 Listas Compartidas Contigo</div>
+          <div style="font-size:11px; color:var(--muted);">Escúchalas o guárdalas en tu perfil para modificarlas</div>
+        </div>
+        <button style="padding:6px 10px; font-size:12px;" onclick="fetchSharedPlaylists()">🔄</button>
+      </div>
+      <div id="pSharedPlaylistsContainer"></div>
+    </section>
+
+    <!-- PERSONAL TAB 3: BUSCAR / DESCARGAR -->
+    <section id="tab-p-search" class="tab-view">
+      <div class="card sticky-search">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <div class="label" style="margin:0;">Buscar en tu PC o Descargar</div>
+          <span id="pLibCountTxt" style="font-size:11px; color:var(--green);">Cargando...</span>
+        </div>
+        <div class="search-wrap">
+          <input id="pSearchInput" type="search" placeholder="Busca canción, artista o carpeta..." oninput="onPersonalSearchInput()" />
+          <button class="clear-btn" title="Borrar búsqueda" onclick="clearPersonalSearch()">✕</button>
+        </div>
+        <div style="font-size:10px; color:var(--muted);">▶ Escucha al instante en tu móvil · 📋 Agrega a tus listas personales</div>
+      </div>
+      <div id="pSearchResults"></div>
+      <button id="pLoadMoreBtn" style="width:100%; display:none; margin-top:6px;" onclick="loadPersonalLibraryPage(false)">Cargar más resultados...</button>
+
+      <div id="pYtFallbackBox" style="display:none; margin-top:12px;">
+        <div class="card" style="border-color:rgba(239,68,68,0.45);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <div class="label" style="margin:0; color:#fca5a5;">▶ Descargar de YouTube a tu PC</div>
+            <span id="pYtStatus" style="font-size:11px; color:var(--muted);"></span>
+          </div>
+          <div id="pYtResults"></div>
+          <button id="pYtLoadMoreBtn" style="width:100%; margin-top:8px; display:none; color:#fca5a5;" onclick="loadMoreYouTubePersonal()">➕ Cargar más opciones de YouTube...</button>
+        </div>
+      </div>
+    </section>
+    <!-- FULL-PAGE VIEW: ESTADÍSTICAS GLOBALES -->
+    <section id="tab-stats" class="tab-view">
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#fde68a;">📊 Estadísticas Globales</div>
+          <div style="font-size:11px; color:var(--muted);">Todas las cuentas combinadas · Biblioteca y duplicados</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button style="padding:6px 10px; font-size:12px;" onclick="loadStatsPage()">🔄</button>
+          <button class="primary" style="padding:6px 12px; font-size:12px;" onclick="closeStatsPage()">← Volver</button>
+        </div>
+      </div>
+
+      <div id="statsPageContent">
+        <div class="card"><p style="color:var(--muted);">Cargando estadísticas...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="blockModal" onclick="if(event.target===this) closeBlockModal()">
+    <div class="modal-sheet" id="blockModalBody"></div>
+  </div>
+
+  <div id="trackModal" style="position:fixed; inset:0; z-index:46; background:rgba(0,0,0,0.72); display:none; align-items:flex-end; justify-content:center;" onclick="if(event.target===this) closeTrackModal()">
+    <div class="modal-sheet" id="trackModalBody"></div>
+  </div>
+
+  <div id="pListModal" style="position:fixed; inset:0; z-index:47; background:rgba(0,0,0,0.72); display:none; align-items:flex-end; justify-content:center;" onclick="if(event.target===this) closePListModal()">
+    <div class="modal-sheet" id="pListModalBody"></div>
+  </div>
+
+  <div id="usersModal" style="position:fixed; inset:0; z-index:48; background:rgba(0,0,0,0.75); display:none; align-items:flex-end; justify-content:center;" onclick="if(event.target===this) closeUsersModal()">
+    <div class="modal-sheet" id="usersModalBody"></div>
+  </div>
+
+  <div id="shareModal" style="position:fixed; inset:0; z-index:49; background:rgba(0,0,0,0.78); display:none; align-items:flex-end; justify-content:center;" onclick="if(event.target===this) closeShareModal()">
+    <div class="modal-sheet" id="shareModalBody"></div>
+  </div>
+
+  <nav id="navRadio">
+    <button class="active" onclick="openTab('cabina', this)"><span>🎙️</span>Cabina</button>
+    <button onclick="openTab('cola', this)"><span>🎵</span>Cola</button>
+    <button onclick="openTab('temas', this)"><span>📚</span>Temas</button>
+    <button onclick="openTab('chat', this)"><span>🤖</span>Chat IA</button>
+    <button onclick="openTab('saludo', this)"><span>🎤</span>Saludo</button>
+  </nav>
+
+  <nav id="navPersonal" class="personal-nav" style="display:none;">
+    <button class="active" onclick="openTab('p-player', this)"><span>🎧</span>Reproductor</button>
+    <button onclick="openTab('p-lists', this)"><span>📋</span>Mis Listas</button>
+    <button onclick="openTab('p-search', this)"><span>🔍</span>Buscar</button>
+  </nav>
+
+  <script>
+    let PIN = localStorage.getItem('patiperro_pin') || '';
+    let lastState = null;
+    let lastChatCount = 0;
+    let hasScrolledQueueOnce = false;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2600);
+    }
+
+    function scrollToPlaying(smooth = false) {
+      const el = document.querySelector('#queueList .q-item.playing');
+      if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    }
+
+    function scrollChatToBottom() {
+      const cb = document.getElementById('chatBox');
+      if (cb) cb.scrollTop = cb.scrollHeight;
+    }
+
+    function openTab(name, btn) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('tab-' + name);
+      if (target) target.classList.add('active');
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      if (name === 'cola') setTimeout(() => scrollToPlaying(false), 60);
+      if (name === 'chat') setTimeout(scrollChatToBottom, 60);
+      if (name === 'temas' && libItems.length === 0) loadLibraryPage(true);
+      if (name === 'p-lists') fetchPersonalPlaylists();
+      if (name === 'p-search' && pLibItems.length === 0) loadPersonalLibraryPage(true);
+    }
+
+    let currentUserRole = 'admin';
+    let currentUserId = 'admin';
+    let currentUserName = 'Administrador';
+    let currentAppMode = localStorage.getItem('patiperro_mode') || 'radio';
+
+    function applyUserRoleUI(role, userId, userName) {
+      const prevId = currentUserId;
+      currentUserRole = (role === 'personal') ? 'personal' : 'admin';
+      currentUserId = userId || 'admin';
+      currentUserName = userName || 'Usuario';
+
+      const isGuest = (currentUserRole === 'personal');
+      const modeBox = document.getElementById('modeSwitchBox');
+      const guestBadge = document.getElementById('guestBrandBadge');
+      const adminBtn = document.getElementById('adminUsersBtn');
+
+      if (modeBox) modeBox.style.display = isGuest ? 'none' : 'inline-flex';
+      if (guestBadge) {
+        guestBadge.style.display = isGuest ? 'block' : 'none';
+        guestBadge.textContent = '🎧 Sputy9 · ' + currentUserName;
+      }
+      if (adminBtn) adminBtn.style.display = isGuest ? 'none' : 'inline-block';
+
+      if (isGuest && currentAppMode !== 'personal') {
+        setAppMode('personal');
+      }
+      if (prevId !== currentUserId) {
+        restorePersonalSession();
+        fetchPersonalPlaylists();
+      }
+    }
+
+    function doLogout() {
+      if (!confirm('¿Cerrar sesión para entrar con otra cuenta o PIN?')) return;
+      localStorage.removeItem('patiperro_pin');
+      PIN = '';
+      pQueue = []; pCurIdx = -1;
+      if (pAudioEl) { pAudioEl.pause(); pAudioEl.removeAttribute('src'); }
+      document.getElementById('pinInput').value = '';
+      document.getElementById('loginErr').textContent = '';
+      document.getElementById('loginOverlay').style.display = 'flex';
+    }
+
+    function setAppMode(mode) {
+      if (currentUserRole === 'personal') mode = 'personal';
+      currentAppMode = (mode === 'personal') ? 'personal' : 'radio';
+      localStorage.setItem('patiperro_mode', currentAppMode);
+      const isP = (currentAppMode === 'personal');
+      document.getElementById('modeRadioBtn').className = isP ? '' : 'active';
+      document.getElementById('modePersonalBtn').className = isP ? 'active personal' : '';
+      document.getElementById('radioStatusGroup').style.display = isP ? 'none' : 'flex';
+      document.getElementById('navRadio').style.display = isP ? 'none' : 'grid';
+      document.getElementById('navPersonal').style.display = isP ? 'grid' : 'none';
+      if (isP) {
+        fetchPersonalPlaylists();
+        openTab('p-player', document.querySelector('#navPersonal button'));
+      } else {
+        openTab('cabina', document.querySelector('#navRadio button'));
+      }
+    }
+
+    async function openUsersModal() {
+      if (currentUserRole !== 'admin') return;
+      document.getElementById('usersModal').style.display = 'flex';
+      await renderUsersModal();
+    }
+
+    let lastNonStatsTab = 'cabina';
+    let statsTopCache = [];
+    let statsRecCache = [];
+
+    function openStatsModal() {
+      const curActive = document.querySelector('.tab-view.active');
+      if (curActive && curActive.id && curActive.id !== 'tab-stats') {
+        lastNonStatsTab = curActive.id.replace('tab-', '');
+      }
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-stats').classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      loadStatsPage();
+    }
+
+    function closeStatsPage() {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      const back = document.getElementById('tab-' + lastNonStatsTab)
+                || document.getElementById(currentAppMode === 'personal' ? 'tab-p-player' : 'tab-cabina');
+      if (back) back.classList.add('active');
+    }
+
+    function playTrackFromStats(tr) {
+      if (!tr || !tr.p) return;
+      if (currentAppMode !== 'personal') setAppMode('personal');
+      const existing = pQueue.findIndex(x => x.p === tr.p);
+      if (existing >= 0) { pPlayIndex(existing); }
+      else { pQueue.push({ i: -1, t: tr.t, a: tr.a || tr.artist || '', f: tr.artist || '', d: 0, p: tr.p }); pPlayIndex(pQueue.length - 1); }
+      openTab('p-player', document.querySelector('#navPersonal button'));
+    }
+
+    async function loadStatsPage() {
+      const box = document.getElementById('statsPageContent');
+      if (!box) return;
+      box.innerHTML = '<div class="card"><p style="color:var(--muted);">Analizando estadísticas globales, descargas y duplicados...</p></div>';
+      try {
+        const res = await fetch('/api/stats', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        const d = await res.json();
+        statsTopCache = d.topPlayed || [];
+        statsRecCache = d.recentDownloads || [];
+        const dupCnt = d.duplicateCount || 0;
+        const dupMB = d.duplicateMB || 0;
+        const dupList = d.duplicateSample || [];
+        const isAdm = (d.role === 'admin');
+
+        box.innerHTML = `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+            <div class="card" style="margin:0; text-align:center; padding:12px;">
+              <div style="font-size:20px; font-weight:800; color:var(--cyan);">${(d.totalLibrary || 0).toLocaleString()}</div>
+              <div style="font-size:11px; color:var(--muted);">Canciones en PC</div>
+            </div>
+            <div class="card" style="margin:0; text-align:center; padding:12px;">
+              <div style="font-size:20px; font-weight:800; color:var(--green);">${(d.totalPlays || 0).toLocaleString()}</div>
+              <div style="font-size:11px; color:var(--muted);">Reproducciones (${d.totalAccounts || 1} cuentas)</div>
+            </div>
+            <div class="card" style="margin:0; text-align:center; padding:12px;">
+              <div style="font-size:20px; font-weight:800; color:#d8b4fe;">${statsRecCache.length}</div>
+              <div style="font-size:11px; color:var(--muted);">Descargas esta semana</div>
+            </div>
+            <div class="card" style="margin:0; text-align:center; padding:12px; border-color:${dupCnt > 0 ? 'rgba(239,68,68,0.5)' : 'rgba(16,185,129,0.4)'};">
+              <div style="font-size:20px; font-weight:800; color:${dupCnt > 0 ? '#fca5a5' : 'var(--green)'};">${dupCnt}</div>
+              <div style="font-size:11px; color:var(--muted);">Duplicados (${dupMB} MB)</div>
+            </div>
+          </div>
+
+          <div class="card" style="border-color:${dupCnt > 0 ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.4)'};">
+            <div class="label" style="color:${dupCnt > 0 ? '#fca5a5' : 'var(--green)'};">🧹 Control de Canciones Repetidas</div>
+            <div style="font-size:13px; margin-bottom:8px;">
+              ${dupCnt > 0 ? `Detectadas <b>${dupCnt} canciones duplicadas</b> ocupando <b>${dupMB} MB</b> innecesarios.` : '✅ ¡Perfecto! No hay canciones duplicadas en tu carpeta de descargas.'}
+            </div>
+            ${dupList.length > 0 ? `<div style="max-height:130px; overflow-y:auto; margin-bottom:10px; font-size:11px; color:var(--muted); background:#0d1019; padding:8px; border-radius:8px;">` + dupList.map(n => `<div>• ${n.replace(/</g,'&lt;')}</div>`).join('') + `</div>` : ''}
+            ${(dupCnt > 0 && isAdm) ? `<button class="danger" style="width:100%;" onclick="runStatsDedup()">🗑️ Borrar ${dupCnt} duplicados y recuperar ${dupMB} MB</button>` : ''}
+          </div>
+
+          <div class="card">
+            <div class="label" style="color:var(--cyan);">🔥 Top 30 Más Escuchadas (Todas las Cuentas)</div>
+            ${statsTopCache.map((x, i) => `
+              <div class="q-item" style="margin-bottom:5px; padding:7px 9px;">
+                <button class="green" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="playTrackFromStats(statsTopCache[${i}])">▶</button>
+                <div class="q-meta">
+                  <div class="q-title">${i + 1}. ${(x.t || '').replace(/</g,'&lt;')}</div>
+                  <div class="q-sub">${(x.a || '').replace(/</g,'&lt;')}</div>
+                </div>
+                <span style="color:var(--green); font-weight:800; font-size:12px; flex-shrink:0;">${x.count}x</span>
+              </div>
+            `).join('') || '<p style="font-size:12px; color:var(--muted); padding:8px 0;">Aún se están registrando reproducciones.</p>'}
+          </div>
+
+          <div class="card">
+            <div class="label" style="color:#d8b4fe;">🆕 Nuevas Descargas de la Semana (${statsRecCache.length})</div>
+            ${statsRecCache.map((x, i) => `
+              <div class="q-item" style="margin-bottom:5px; padding:7px 9px;">
+                <button class="green" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="playTrackFromStats(statsRecCache[${i}])">▶</button>
+                <div class="q-meta">
+                  <div class="q-title">${(x.t || '').replace(/</g,'&lt;')}</div>
+                  <div class="q-sub">📁 ${(x.artist || '').replace(/</g,'&lt;')} · ${x.date}</div>
+                </div>
+              </div>
+            `).join('') || '<p style="font-size:12px; color:var(--muted); padding:8px 0;">Sin descargas nuevas en los últimos 7 días.</p>'}
+          </div>`;
+      } catch (_) {
+        box.innerHTML = '<div class="card"><p style="color:#fca5a5;">Error al cargar estadísticas.</p></div>';
+      }
+    }
+
+    async function runStatsDedup() {
+      if (!confirm('¿Borrar los archivos duplicados en RadioPatiperro y conservar la mejor calidad de cada canción?')) return;
+      try {
+        const res = await fetch('/api/stats/dedup', { method: 'POST', headers: { 'X-Radio-Pin': PIN } });
+        const d = await res.json();
+        if (d.ok) {
+          showToast(`🧹 ${d.deleted} duplicados borrados (${d.freedMB} MB recuperados)`);
+          loadStatsPage();
+        }
+      } catch (_) { showToast('Error al limpiar duplicados'); }
+    }
+
+    function closeUsersModal() {
+      document.getElementById('usersModal').style.display = 'none';
+    }
+
+    async function renderUsersModal() {
+      const body = document.getElementById('usersModalBody');
+      body.innerHTML = '<p style="color:var(--muted); padding:12px;">Cargando cuentas...</p>';
+      try {
+        const res = await fetch('/api/users', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        const data = await res.json();
+        const users = data.users || [];
+        const rows = users.map(u => `
+          <div class="q-item" style="margin-bottom:6px;">
+            <div class="q-meta">
+              <div class="q-title">👤 ${(u.name || '').replace(/</g,'&lt;')}</div>
+              <div class="q-sub">PIN: <b>${(u.pin || '').replace(/</g,'&lt;')}</b> · ${u.playlistCount || 0} listas personales · Solo música</div>
+            </div>
+            <button class="danger" style="padding:5px 8px; font-size:11px;" onclick="deletePersonalUser('${u.id}','${(u.name || '').replace(/'/g,'')}')">🗑️</button>
+          </div>
+        `).join('') || '<p style="font-size:12px; color:var(--muted); padding:8px 0;">Aún no has creado cuentas personales.</p>';
+
+        body.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+            <div>
+              <div style="font-size:16px; font-weight:800; color:#d8b4fe;">👥 Cuentas Personales (Solo Música)</div>
+              <div style="font-size:11px; color:var(--muted);">Cada persona entra en esta misma web con su propio PIN y tiene su Spotify privado sin acceso a la radio.</div>
+            </div>
+            <button onclick="closeUsersModal()" style="padding:6px 10px;">✕</button>
+          </div>
+          <div style="background:#0d1019; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:12px;">
+            <div class="label" style="color:var(--green);">Crear nueva cuenta</div>
+            <input id="newUserName" placeholder="Nombre (ej. María, Juan, Coche...)" />
+            <input id="newUserPin" placeholder="PIN personal (mín. 4 caracteres)" />
+            <button class="green" style="width:100%;" onclick="createPersonalUser()">➕ Crear cuenta personal</button>
+            <div id="newUserErr" style="color:#fca5a5; font-size:11px; margin-top:6px;"></div>
+          </div>
+          <div class="label">Cuentas creadas (${users.length})</div>
+          <div style="max-height:38vh; overflow-y:auto;">${rows}</div>`;
+      } catch (_) {
+        body.innerHTML = '<p style="color:#fca5a5;">Error al cargar cuentas.</p>';
+      }
+    }
+
+    async function createPersonalUser() {
+      const name = (document.getElementById('newUserName')?.value || '').trim();
+      const pin  = (document.getElementById('newUserPin')?.value || '').trim();
+      const errEl = document.getElementById('newUserErr');
+      if (!name || pin.length < 4) {
+        if (errEl) errEl.textContent = 'Escribe un nombre y un PIN de al menos 4 caracteres.';
+        return;
+      }
+      try {
+        const res = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify({ op: 'create', name, pin })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (errEl) errEl.textContent = data.error || 'No se pudo crear la cuenta.';
+          return;
+        }
+        showToast('✅ Cuenta creada para ' + name);
+        await renderUsersModal();
+      } catch (_) {
+        if (errEl) errEl.textContent = 'Error de conexión.';
+      }
+    }
+
+    async function deletePersonalUser(id, name) {
+      if (!confirm(`¿Eliminar la cuenta de "${name}"? Ya no podrá entrar con su PIN.`)) return;
+      await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+        body: JSON.stringify({ op: 'delete', id })
+      });
+      showToast('🗑️ Cuenta eliminada');
+      await renderUsersModal();
+    }
+
+    async function doLogin() {
+      const errEl = document.getElementById('loginErr');
+      const typed = (document.getElementById('pinInput')?.value || '').trim();
+      if (!typed) {
+        if (errEl) errEl.textContent = 'Escribe tu PIN primero.';
+        return;
+      }
+      if (errEl) errEl.textContent = 'Verificando...';
+      try {
+        const res = await fetch('/api/auth_info', {
+          headers: { 'X-Radio-Pin': typed },
+          cache: 'no-store'
+        });
+        if (res.status === 401) {
+          if (errEl) errEl.textContent = 'PIN incorrecto. Verifica mayúsculas o espacios.';
+          return;
+        }
+        if (!res.ok) {
+          if (errEl) errEl.textContent = 'Error del servidor (' + res.status + '). Intenta de nuevo.';
+          return;
+        }
+        const info = await res.json();
+        PIN = typed;
+        localStorage.setItem('patiperro_pin', PIN);
+        document.getElementById('loginOverlay').style.display = 'none';
+        if (errEl) errEl.textContent = '';
+        applyUserRoleUI(info.role, info.id, info.name);
+        isFetchingState = false;
+        refreshState();
+        fetchPersonalPlaylists();
+      } catch (e) {
+        if (errEl) errEl.textContent = 'Sin conexión con el servidor. Revisa tu internet.';
+      }
+    }
+
+    async function sendCmd(action, params) {
+      try {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify({ action, params })
+        });
+        if (res.ok) showToast('Orden enviada: ' + action);
+        setTimeout(refreshState, 800);
+      } catch (e) { showToast('Error de conexión'); }
+    }
+
+    function toggleRadio() {
+      const on = lastState?.radioStreaming;
+      sendCmd(on ? 'stop_radio' : 'start_radio', {});
+    }
+
+    function toggleAutoRemove() {
+      const cur = !!lastState?.autoRemovePlayed;
+      sendCmd('set_auto_remove', { enabled: !cur });
+    }
+
+    let sendingChat = false;
+    function sendChat() {
+      if (sendingChat) return;
+      const el = document.getElementById('chatInput');
+      const txt = el.value.trim();
+      if (!txt) return;
+      sendingChat = true;
+      el.value = '';
+      sendCmd('chat_prompt', { text: txt }).finally(() => {
+        setTimeout(() => { sendingChat = false; }, 2200);
+      });
+      showToast('Enviado a Gemini DJ...');
+    }
+
+    function sendGreeting() {
+      const name = document.getElementById('greetName').value.trim() || 'nuestro amigo';
+      const city = document.getElementById('greetCity').value.trim();
+      const extra = document.getElementById('greetMsg').value.trim();
+      let text = `¡Un gran saludo para ${name}` + (city ? ` en ${city}` : '') + ` que está en sintonía con Radio Patiperro! `;
+      text += extra ? extra : 'Gracias por acompañarnos y seguir disfrutando de la mejor música.';
+      const title = `Saludo para ${name}` + (city ? ` (${city})` : '');
+      sendCmd('queue_greeting', { title, text });
+      document.getElementById('greetName').value = '';
+      document.getElementById('greetCity').value = '';
+      document.getElementById('greetMsg').value = '';
+      showToast('🎤 Generando saludo en cola...');
+    }
+
+    function fmtDur(sec) {
+      const m = Math.round((sec || 0) / 60);
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      return h > 0 ? `${h}h ${String(rm).padStart(2,'0')}m` : `${rm} min`;
+    }
+
+    let isFetchingState = false;
+    let lastQueueSig = '';
+    let lastBlocksSig = '';
+    let lastChatSig = '';
+    let openBlockIndex = -1;
+    let showBlockAddPicker = false;
+    let lastTapInfo = { idx: -1, time: 0 };
+    let dragFromIdx = -1;
+    let dragOverIdx = -1;
+
+    function handleQueueTap(idx) {
+      const now = Date.now();
+      if (lastTapInfo.idx === idx && (now - lastTapInfo.time) < 380) {
+        lastTapInfo = { idx: -1, time: 0 };
+        sendCmd('play_queue_track', { index: idx });
+        showToast('🎚️ Crossfade directo al tema #' + (idx + 1));
+      } else {
+        lastTapInfo = { idx, time: now };
+      }
+    }
+
+    function bindQueueDragEvents() {
+      const container = document.getElementById('queueList');
+      if (!container) return;
+      const items = container.querySelectorAll('.q-item');
+      items.forEach(item => {
+        const idx = parseInt(item.dataset.idx, 10);
+        const handle = item.querySelector('.drag-handle');
+
+        // Desktop HTML5 Drag & Drop
+        item.addEventListener('dragstart', e => {
+          dragFromIdx = idx;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragover', e => {
+          e.preventDefault();
+          dragOverIdx = idx;
+          items.forEach(el => el.classList.remove('drag-over'));
+          if (idx !== dragFromIdx) item.classList.add('drag-over');
+        });
+        item.addEventListener('dragend', () => {
+          items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+          if (dragFromIdx >= 0 && dragOverIdx >= 0 && dragFromIdx !== dragOverIdx) {
+            sendCmd('reorder_queue_item', { fromIndex: dragFromIdx, toIndex: dragOverIdx });
+            showToast('↕️ Posición cambiada: #' + (dragFromIdx + 1) + ' → #' + (dragOverIdx + 1));
+          }
+          dragFromIdx = -1; dragOverIdx = -1;
+        });
+
+        // Mobile Touch Drag & Drop via ☰ handle
+        if (handle) {
+          handle.addEventListener('touchstart', e => {
+            dragFromIdx = idx;
+            dragOverIdx = idx;
+            item.classList.add('dragging');
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchmove', e => {
+            if (dragFromIdx < 0) return;
+            const touch = e.touches[0];
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetItem = elUnder ? elUnder.closest('.q-item') : null;
+            items.forEach(el => el.classList.remove('drag-over'));
+            if (targetItem) {
+              dragOverIdx = parseInt(targetItem.dataset.idx, 10);
+              if (dragOverIdx !== dragFromIdx) targetItem.classList.add('drag-over');
+            }
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchend', () => {
+            items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+            if (dragFromIdx >= 0 && dragOverIdx >= 0 && dragFromIdx !== dragOverIdx) {
+              sendCmd('reorder_queue_item', { fromIndex: dragFromIdx, toIndex: dragOverIdx });
+              showToast('↕️ Movida a posición #' + (dragOverIdx + 1));
+            }
+            dragFromIdx = -1; dragOverIdx = -1;
+          });
+        }
+      });
+    }
+
+    function openBlockModal(blockIdx) {
+      openBlockIndex = blockIdx;
+      showBlockAddPicker = false;
+      renderBlockModal();
+      document.getElementById('blockModal').style.display = 'flex';
+    }
+
+    function closeBlockModal() {
+      openBlockIndex = -1;
+      showBlockAddPicker = false;
+      document.getElementById('blockModal').style.display = 'none';
+    }
+
+    function deleteBlockConfirmed(blockIdx) {
+      if (!confirm('¿Borrar este bloque y sus canciones pendientes de la cola?')) return;
+      sendCmd('delete_block', { index: blockIdx, removeTracks: true });
+      closeBlockModal();
+      showToast('🗑️ Bloque eliminado');
+    }
+
+    function renderBlockModal() {
+      if (openBlockIndex < 0 || !lastState) return;
+      const blks = lastState.scheduledBlocks || [];
+      const b = blks[openBlockIndex];
+      if (!b) { closeBlockModal(); return; }
+
+      const tracks = b.tracks || [];
+      const q = lastState.queue || [];
+      const blockTitles = new Set(tracks.map(t => (t.title || '').toLowerCase()));
+      const unplayedCandidates = q.filter(it => !it.played && !it.isPlaying && !blockTitles.has((it.title || '').toLowerCase()));
+
+      let html = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div>
+            <div style="font-size:16px; font-weight:800; color:var(--cyan);">📦 ${b.name}</div>
+            <div style="font-size:12px; color:var(--muted);">${b.trackCount} temas · ${fmtDur(b.durationSeconds || (b.durationMin * 60))}</div>
+          </div>
+          <button onclick="closeBlockModal()" style="padding:6px 10px;">✕</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+          ${openBlockIndex > 0 ? `<button style="flex:1; padding:8px; font-size:12px;" onclick="sendCmd('reorder_block',{fromIndex:${openBlockIndex},toIndex:${openBlockIndex-1}}); openBlockIndex--;">▲ Subir</button>` : ''}
+          ${openBlockIndex < blks.length - 1 ? `<button style="flex:1; padding:8px; font-size:12px;" onclick="sendCmd('reorder_block',{fromIndex:${openBlockIndex},toIndex:${openBlockIndex+1}}); openBlockIndex++;">▼ Bajar</button>` : ''}
+          <button class="primary" style="flex:1; padding:8px; font-size:12px;" onclick="showBlockAddPicker=!showBlockAddPicker; renderBlockModal();">${showBlockAddPicker ? 'Ocultar lista' : '➕ Agregar temas'}</button>
+          <button class="danger" style="padding:8px 10px; font-size:12px;" onclick="deleteBlockConfirmed(${openBlockIndex})">🗑️ Borrar</button>
+        </div>`;
+
+      if (showBlockAddPicker) {
+        html += `<div style="background:#0d1019; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px;">
+          <div class="label" style="color:var(--cyan);">Canciones sin sonar disponibles en la cola (${unplayedCandidates.length})</div>
+          <div style="max-height:180px; overflow-y:auto;">` +
+          (unplayedCandidates.slice(0, 40).map(it => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 0; border-bottom:1px solid var(--border);">
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${it.title}</div>
+                <div style="font-size:10px; color:var(--muted);">${it.artist}</div>
+              </div>
+              <button class="green" style="padding:4px 8px; font-size:11px;" onclick="sendCmd('edit_block_track',{blockIndex:${openBlockIndex},trackIndex:${it.index},op:'add_from_queue'})">+ Añadir</button>
+            </div>
+          `).join('') || '<p style="font-size:12px; color:var(--muted);">No hay más canciones pendientes fuera de este bloque.</p>') +
+          `</div></div>`;
+      }
+
+      html += `<div class="label">Canciones de este bloque (${tracks.length})</div>
+        <div style="max-height:42vh; overflow-y:auto;">` +
+        (tracks.map((t, ti) => `
+          <div class="q-item ${t.isPlaying ? 'playing' : ''} ${t.played ? 'played' : ''}" style="margin-bottom:5px;">
+            <div class="q-meta">
+              <div class="q-title">${ti + 1}. ${t.title}${t.isPlaying ? '<span class="badge-live">▶ EN VIVO</span>' : (t.played ? '<span class="badge-played">✓ SONÓ</span>' : '')}</div>
+              <div class="q-sub">${t.artist} · ${fmtDur(t.duration)}</div>
+            </div>
+            ${!t.isPlaying ? `<button class="danger" style="padding:5px 8px; font-size:11px;" onclick="sendCmd('edit_block_track',{blockIndex:${openBlockIndex},trackIndex:${ti},op:'remove'})">✕</button>` : ''}
+          </div>
+        `).join('') || '<p style="color:var(--muted); font-size:12px; padding:10px;">Sin canciones cargadas aún en este bloque.</p>') +
+        `</div>`;
+
+      document.getElementById('blockModalBody').innerHTML = html;
+    }
+
+    async function refreshState() {
+      if (!PIN || isFetchingState) return false;
+      isFetchingState = true;
+      try {
+        const res = await fetch('/api/state', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        if (res.status === 401) return false;
+        const data = await res.json();
+        document.getElementById('loginOverlay').style.display = 'none';
+        if (data.role) {
+          applyUserRoleUI(data.role, data.userId, data.userName);
+        }
+        if (data.role === 'personal') {
+          return true;
+        }
+        document.getElementById('listenersTxt').textContent = '👥 ' + (data.listeners ?? 0);
+
+        const st = data.state;
+        lastState = st;
+        if (st) {
+          const pill = document.getElementById('onAirPill');
+          const onAir = !!st.radioConnected;
+          pill.textContent = onAir ? '● ON AIR' : (st.radioStatus || 'OFFLINE');
+          pill.className = 'pill' + (onAir ? '' : ' off');
+          document.getElementById('toggleRadioBtn').textContent = st.radioStreaming ? '⏹️ Detener Radio' : '📡 Salir ON AIR';
+
+          const dk = st.activeDeck === 1 ? st.deck2 : st.deck1;
+          document.getElementById('npTitle').textContent = dk?.title || 'Sin pista cargada';
+          document.getElementById('npArtist').textContent = dk?.artist || '--';
+
+          const q = st.queue || [];
+          document.getElementById('queueSummary').textContent = `${q.length} pistas · Restan ${fmtDur(st.queueTotalSeconds)}`;
+          const arBtn = document.getElementById('autoRemBtn');
+          arBtn.textContent = 'Auto-quitar: ' + (st.autoRemovePlayed ? 'ON' : 'OFF');
+          arBtn.className = st.autoRemovePlayed ? 'green' : '';
+
+          const qSig = JSON.stringify(q);
+          if (qSig !== lastQueueSig && dragFromIdx < 0) {
+            lastQueueSig = qSig;
+            const ql = document.getElementById('queueList');
+            ql.innerHTML = q.map(it => `
+              <div class="q-item ${it.isPlaying ? 'playing' : ''} ${it.played ? 'played' : ''}" draggable="true" data-idx="${it.index}">
+                <div class="drag-handle" title="Arrastrar para reordenar">☰</div>
+                <div class="q-meta" onclick="handleQueueTap(${it.index})">
+                  <div class="q-title">${it.title}${it.isPlaying ? '<span class="badge-live">▶ EN VIVO</span>' : (it.played ? '<span class="badge-played">✓ SONÓ</span>' : '')}</div>
+                  <div class="q-sub">${it.artist}${it.blockName ? ' · ' + it.blockName : ''}</div>
+                </div>
+                <div style="display:flex; gap:4px;">
+                  ${!it.isPlaying ? `<button style="padding:6px 8px; font-size:11px; color:var(--cyan);" title="Poner como siguiente" onclick="sendCmd('move_queue_next',{index:${it.index}})">⬆ Sig.</button>` : ''}
+                  <button class="danger" style="padding:6px 8px; font-size:11px;" onclick="sendCmd('delete_queue_item',{index:${it.index}})">✕</button>
+                </div>
+              </div>
+            `).join('') || '<p style="color:var(--muted); text-align:center; padding:20px;">Cola vacía</p>';
+            bindQueueDragEvents();
+
+            if (!hasScrolledQueueOnce && q.some(it => it.isPlaying)) {
+              hasScrolledQueueOnce = true;
+              setTimeout(() => scrollToPlaying(false), 80);
+            }
+          }
+
+          const blks = st.scheduledBlocks || [];
+          const bSig = JSON.stringify(blks);
+          if (bSig !== lastBlocksSig && blkDragFrom < 0) {
+            lastBlocksSig = bSig;
+            const listEl = document.getElementById('blocksList');
+            if (blks.length > 0) {
+              listEl.innerHTML = blks.map((b, i) =>
+                `<div class="q-item blk-item" draggable="true" data-bidx="${i}" style="margin-bottom:6px; padding:8px; border-color:${b.isCurrent ? 'var(--cyan)' : 'var(--border)'};">
+                  <div class="drag-handle blk-handle" title="Arrastrar para cambiar orden">☰</div>
+                  <div style="min-width:0; flex:1; cursor:pointer;" onclick="openBlockModal(${i})">
+                    <div style="font-size:13px; font-weight:700; color:${b.isCurrent ? 'var(--cyan)' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.isCurrent ? '▶ ' : `${i+1}. `}${b.name}</div>
+                    <div style="font-size:11px; color:var(--muted);">${b.trackCount} temas · ${fmtDur(b.durationSeconds || (b.durationMin * 60))}</div>
+                  </div>
+                  <div style="display:flex; gap:4px; flex-shrink:0;">
+                    <button class="green" style="padding:6px 8px; font-size:11px;" title="Reproducir este bloque ahora" onclick="sendCmd('play_block',{index:${i}}); showToast('▶ Reproduciendo bloque: ${b.name.replace(/'/g,'')}');">▶</button>
+                    <button style="padding:6px 8px; font-size:12px; color:var(--cyan);" title="Ver/editar bloque" onclick="openBlockModal(${i})">⋮</button>
+                    <button class="danger" style="padding:6px 8px; font-size:11px;" title="Borrar bloque" onclick="deleteBlockConfirmed(${i})">🗑️</button>
+                  </div>
+                </div>`
+              ).join('');
+              bindBlockDragEvents();
+            } else {
+              listEl.innerHTML = '<p style="font-size:12px; color:var(--muted); padding:6px 0;">Sin bloques aún. Pulsa ➕ Nuevo o agrega temas desde 📚 Temas.</p>';
+            }
+            if (openBlockIndex >= 0) renderBlockModal();
+          }
+        }
+
+        const chat = data.chat || [];
+        const cSig = JSON.stringify(chat);
+        if (cSig !== lastChatSig) {
+          lastChatSig = cSig;
+          const cb = document.getElementById('chatBox');
+          const wasNearBottom = (cb.scrollHeight - cb.scrollTop - cb.clientHeight) < 80;
+          cb.innerHTML = chat.map((m, mi) => {
+            let body = (m.text || '').replace(/</g,'&lt;');
+            let picksHtml = '';
+            if (Array.isArray(m.suggestedTracks) && m.suggestedTracks.length > 0) {
+              picksHtml = `<div style="margin-top:8px; border-top:1px solid var(--border); padding-top:8px;">` +
+                m.suggestedTracks.map((tr, ti) => `
+                  <div style="display:flex; align-items:center; gap:6px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <input type="checkbox" class="chat-pick-cb" data-msg="${mi}" data-path="${encodeURIComponent(tr.p || '')}" style="width:16px; height:16px; margin:0; flex-shrink:0;" />
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${(tr.t || '').replace(/</g,'&lt;')}</div>
+                      <div style="font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${(tr.a || '').replace(/</g,'&lt;')}${tr.f ? ' · ' + tr.f.replace(/</g,'&lt;') : ''}</div>
+                    </div>
+                    <button style="padding:4px 6px; font-size:10px;" title="Reproducir ahora" onclick="chatPickOne('${encodeURIComponent(tr.p || '')}','play_now')">🎚️</button>
+                    <button style="padding:4px 6px; font-size:10px; color:var(--cyan);" title="Siguiente" onclick="chatPickOne('${encodeURIComponent(tr.p || '')}','insert_next')">⬆</button>
+                    <button class="green" style="padding:4px 6px; font-size:10px;" title="Al final" onclick="chatPickOne('${encodeURIComponent(tr.p || '')}','append')">➕</button>
+                  </div>
+                `).join('') +
+                `<button class="primary" style="width:100%; margin-top:8px; padding:8px; font-size:12px;" onclick="chatAddSelected(${mi})">➕ Agregar canciones marcadas a la cola</button></div>`;
+            }
+            return `<div class="msg ${m.role === 'user' ? 'user' : 'model'}">${body}${picksHtml}</div>`;
+          }).join('');
+          if (chat.length !== lastChatCount || wasNearBottom) {
+            lastChatCount = chat.length;
+            scrollChatToBottom();
+          }
+        }
+        return true;
+      } catch (e) { return false; }
+      finally { isFetchingState = false; }
+    }
+
+    let libItems = [];
+    let libOffset = 0;
+    let libMatched = 0;
+    let libTotal = 0;
+    let libSearchTimer = null;
+    let previewingIdx = -1;
+    let selectedLibTrack = null;
+
+    function onLibSearchInput() {
+      clearTimeout(libSearchTimer);
+      libSearchTimer = setTimeout(() => loadLibraryPage(true), 240);
+    }
+
+    async function loadLibraryPage(reset) {
+      if (!PIN) return;
+      if (reset) { libOffset = 0; libItems = []; }
+      const q = (document.getElementById('libSearchInput')?.value || '').trim();
+      try {
+        const res = await fetch(`/api/library?q=${encodeURIComponent(q)}&offset=${libOffset}&limit=50`, {
+          headers: { 'X-Radio-Pin': PIN }, cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        libTotal = data.total || 0;
+        libMatched = data.matched || 0;
+        const batch = data.items || [];
+        libItems = reset ? batch : libItems.concat(batch);
+        libOffset = libItems.length;
+        renderLibraryResults();
+      } catch (_) {}
+    }
+
+    function getPlayedTitleSet() {
+      const s = new Set();
+      const q = lastState?.queue || [];
+      q.forEach(it => { if (it.played && it.title) s.add(it.title.toLowerCase().trim()); });
+      return s;
+    }
+
+    function getPlayingTitleLower() {
+      const dk = lastState ? (lastState.activeDeck === 1 ? lastState.deck2 : lastState.deck1) : null;
+      return (dk?.title || '').toLowerCase().trim();
+    }
+
+    function resolveDisplayArtistJs(artist, folder) {
+      const a = (artist || '').trim();
+      const lowA = a.toLowerCase();
+      if (a && lowA !== 'artista local' && lowA !== 'local artist' && lowA !== 'unknown artist') return a;
+      const parts = (folder || '').split('/').map(s => s.trim()).filter(Boolean);
+      const skip = new Set(['music','musica','musica1','descargas','radiopatiperro','mi_musica_organizada','todas las pistas','downloads']);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        let seg = parts[i];
+        if (skip.has(seg.toLowerCase())) continue;
+        if (/^\d{4}\s*-\s*/.test(seg)) seg = seg.replace(/^\d{4}\s*-\s*/, '').trim();
+        if (seg) return seg;
+      }
+      return a || 'Artista Local';
+    }
+
+    let ytLastQuery = '';
+    let ytResultsCache = [];
+    let ytRadioLimit = 20;
+
+    function clearLibSearch() {
+      const el = document.getElementById('libSearchInput');
+      if (el) { el.value = ''; el.focus(); }
+      ytLastQuery = '';
+      ytRadioLimit = 20;
+      const box = document.getElementById('ytFallbackBox');
+      if (box) box.style.display = 'none';
+      loadLibraryPage(true);
+    }
+
+    function loadMoreYouTubeRadio() {
+      ytRadioLimit = Math.min(60, ytRadioLimit + 20);
+      searchYouTubeFallback(document.getElementById('libSearchInput')?.value || ytLastQuery, ytRadioLimit);
+    }
+
+    async function searchYouTubeFallback(query, limitOverride) {
+      const q = (query || '').trim();
+      const box = document.getElementById('ytFallbackBox');
+      const statusEl = document.getElementById('ytSearchStatus');
+      const resEl = document.getElementById('ytResults');
+      const moreBtn = document.getElementById('ytLoadMoreBtn');
+      if (!q || q.length < 2) { if (box) box.style.display = 'none'; return; }
+
+      if (!limitOverride) ytRadioLimit = 20;
+      const lim = limitOverride || ytRadioLimit;
+      box.style.display = 'block';
+      statusEl.textContent = 'Buscando en YouTube...';
+      if (lim <= 20) resEl.innerHTML = '<p style="font-size:12px; color:var(--muted); padding:8px 0;">Buscando opciones en YouTube...</p>';
+      ytLastQuery = q;
+
+      try {
+        const res = await fetch(`/api/yt_search?q=${encodeURIComponent(q)}&limit=${lim}`, {
+          headers: { 'X-Radio-Pin': PIN }, cache: 'no-store'
+        });
+        const data = await res.json();
+        if (ytLastQuery !== q) return;
+        ytResultsCache = data.items || [];
+        statusEl.textContent = `${ytResultsCache.length} opciones`;
+        if (moreBtn) moreBtn.style.display = (ytResultsCache.length >= lim && lim < 60) ? 'block' : 'none';
+        if (!ytResultsCache.length) {
+          resEl.innerHTML = '<p style="font-size:12px; color:var(--muted); padding:8px 0;">No se encontraron resultados en YouTube.</p>';
+          return;
+        }
+        resEl.innerHTML = ytResultsCache.map((it, idx) => {
+          const hasLocal = !!it.alreadyLocal && !!it.localPath;
+          const encLp = encodeURIComponent(it.localPath || '');
+          return `
+          <div class="q-item" style="margin-bottom:6px; border-color:${hasLocal ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.22)'};">
+            <div class="q-meta">
+              <div class="q-title">${(it.title || '').replace(/</g,'&lt;')}${hasLocal ? '<span class="badge-played">✓ YA DESCARGADA</span>' : ''}</div>
+              <div class="q-sub">📁 ${(it.artist || 'Varios').replace(/</g,'&lt;')}${it.duration ? ' · ' + fmtDur(it.duration) : ''}</div>
+            </div>
+            <div id="ytRadioAct_${idx}" style="display:flex; gap:4px; flex-shrink:0;">
+              ${hasLocal
+                ? `<button class="green" style="padding:6px 8px; font-size:11px;" onclick="sendCmd('library_track_action',{path:decodeURIComponent('${encLp}'),mode:'append'}); showToast('✅ Ya estaba en tu PC — añadida a la cola');">✓ +Cola</button>`
+                : `<button class="primary" style="padding:6px 8px; font-size:11px;" title="Descargar a carpeta del artista" onclick="downloadYtOption(${idx}, false)">⬇️</button>
+                   <button class="green" style="padding:6px 8px; font-size:11px;" title="Descargar y agregar a la cola" onclick="downloadYtOption(${idx}, true)">⬇️+Cola</button>`}
+            </div>
+          </div>`;
+        }).join('');
+      } catch (_) {
+        statusEl.textContent = 'Error';
+        resEl.innerHTML = '<p style="font-size:12px; color:#fca5a5;">Error al buscar en YouTube.</p>';
+      }
+    }
+
+    function downloadYtOption(idx, addToQueue) {
+      const it = ytResultsCache[idx];
+      if (!it) return;
+      sendCmd('download_youtube_track', { videoId: it.id || '', artist: it.artist, title: it.title, addToQueue: !!addToQueue });
+      showToast(`⬇️ Descargando en carpeta "${it.artist}"...`);
+      const actEl = document.getElementById('ytRadioAct_' + idx);
+      if (actEl) actEl.innerHTML = '<span style="font-size:11px; color:var(--cyan);">⏳ Bajando...</span>';
+      pollDownloadedTrack(it.title, it.artist, (found) => {
+        loadLibraryPage(true);
+        if (!actEl) return;
+        if (found) {
+          const encP = encodeURIComponent(found.p || '');
+          actEl.innerHTML = `
+            <button class="green" style="padding:5px 8px; font-size:11px;" onclick="sendCmd('library_track_action',{path:decodeURIComponent('${encP}'),mode:'append'}); showToast('✅ Añadida a la cola de Radio');">✅ +Cola</button>`;
+        } else {
+          actEl.innerHTML = `<button style="padding:5px 7px; font-size:10px; color:var(--cyan);" onclick="loadLibraryPage(true); showToast('🔄 Lista local actualizada');">🔄 Buscar en PC</button>`;
+        }
+      });
+    }
+
+    async function pollDownloadedTrack(titleQuery, artistQuery, onReady) {
+      const q = (titleQuery || '').trim();
+      const shortQ = q.split(' ').slice(0, 3).join(' ');
+      for (let attempt = 0; attempt < 22; attempt++) {
+        await new Promise(r => setTimeout(r, 2500));
+        try {
+          const res = await fetch(`/api/library?q=${encodeURIComponent(shortQ || q)}&limit=5`, {
+            headers: { 'X-Radio-Pin': PIN }, cache: 'no-store'
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            onReady(data.items[0]);
+            return;
+          }
+        } catch (_) {}
+      }
+      onReady(null);
+    }
+
+    function renderLibraryResults() {
+      const q = (document.getElementById('libSearchInput')?.value || '').trim();
+      const cntEl = document.getElementById('libCountTxt');
+      if (cntEl) {
+        cntEl.textContent = q ? `${libMatched} de ${libTotal} temas` : `${libTotal} temas`;
+      }
+      const playedSet = getPlayedTitleSet();
+      const playingLow = getPlayingTitleLower();
+      const box = document.getElementById('libResults');
+      const ytBox = document.getElementById('ytFallbackBox');
+      if (!box) return;
+
+      if (libItems.length === 0 && q.length >= 2) {
+        box.innerHTML = `<div class="card" style="text-align:center; padding:14px; border-color:rgba(251,191,36,0.4);">
+          <div style="font-size:13px; font-weight:700; color:#fde68a;">No se encontró "${q.replace(/</g,'&lt;')}" en tu biblioteca</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">Mostrando opciones de YouTube abajo para descargarla directo a la carpeta del artista.</div>
+        </div>`;
+        if (ytLastQuery !== q) searchYouTubeFallback(q);
+      } else {
+        box.innerHTML = libItems.map((it, idx) => {
+          const dispArtist = resolveDisplayArtistJs(it.a, it.f);
+          const tLow = (it.t || '').toLowerCase().trim();
+          const isLive = playingLow && tLow === playingLow;
+          const isPlayed = !isLive && playedSet.has(tLow);
+          const isPrev = previewingIdx === it.i;
+          const hotBadge = (it.plays > 5) ? `<span class="badge-live" style="background:rgba(251,191,36,0.2); color:#fde68a; border-color:rgba(251,191,36,0.45);">🔥 ${it.plays}x</span>` : '';
+          return `
+            <div class="q-item ${isLive ? 'playing' : ''} ${isPlayed ? 'played' : ''}">
+              <button style="padding:7px 9px; font-size:12px; flex-shrink:0; ${isPrev ? 'background:var(--cyan); color:#0b0d14;' : ''}"
+                      title="Pre-escuchar en mi teléfono"
+                      onclick="event.stopPropagation(); togglePreview(${idx})">${isPrev ? '⏹' : '▶'}</button>
+              <div class="q-meta" style="cursor:pointer;" onclick="openTrackModal(${idx})">
+                <div class="q-title">${(it.t || '').replace(/</g,'&lt;')}${hotBadge}${isLive ? '<span class="badge-live">▶ EN VIVO</span>' : (isPlayed ? '<span class="badge-played">✓ SONÓ</span>' : '')}</div>
+                <div class="q-sub"><b>${dispArtist.replace(/</g,'&lt;')}</b>${it.d ? ' · ' + fmtDur(it.d) : ''}</div>
+              </div>
+              <button style="padding:6px 9px; font-size:13px; color:var(--cyan); flex-shrink:0;" onclick="openTrackModal(${idx})">⋮</button>
+            </div>`;
+        }).join('') || '<p style="color:var(--muted); text-align:center; padding:24px;">No hay canciones registradas aún.</p>';
+
+        if (q.length >= 2) {
+          box.innerHTML += `<button style="width:100%; margin-top:6px; font-size:12px; color:#fca5a5;" onclick="searchYouTubeFallback(document.getElementById('libSearchInput').value)">🔍 ¿No está la que buscas? Ver opciones en YouTube</button>`;
+        } else if (ytBox) {
+          ytBox.style.display = 'none';
+          ytLastQuery = '';
+        }
+      }
+
+      const moreBtn = document.getElementById('libLoadMoreBtn');
+      if (moreBtn) moreBtn.style.display = (libItems.length < libMatched) ? 'block' : 'none';
+    }
+
+    function togglePreview(listIdx) {
+      const it = libItems[listIdx];
+      if (!it) return;
+      if (previewingIdx === it.i) { stopPreview(); return; }
+      previewingIdx = it.i;
+      const bar = document.getElementById('previewBar');
+      const audio = document.getElementById('previewAudio');
+      document.getElementById('previewTitle').textContent = `${it.a || ''} - ${it.t || ''}`;
+      bar.style.display = 'block';
+      audio.src = `/api/preview?idx=${it.i}&pin=${encodeURIComponent(PIN)}`;
+      audio.play().catch(() => {});
+      renderLibraryResults();
+    }
+
+    function stopPreview() {
+      previewingIdx = -1;
+      const audio = document.getElementById('previewAudio');
+      if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+      const bar = document.getElementById('previewBar');
+      if (bar) bar.style.display = 'none';
+      renderLibraryResults();
+    }
+
+    let blkDragFrom = -1;
+    let blkDragOver = -1;
+
+    function promptNewBlock() {
+      const name = prompt('Nombre para tu nuevo bloque (ej. Cumbias Sábado):');
+      if (!name || !name.trim()) return;
+      sendCmd('create_block', { name: name.trim() });
+      showToast('📦 Bloque creado: ' + name.trim());
+    }
+
+    function bindBlockDragEvents() {
+      const container = document.getElementById('blocksList');
+      if (!container) return;
+      const items = container.querySelectorAll('.blk-item');
+      items.forEach(item => {
+        const bidx = parseInt(item.dataset.bidx, 10);
+        const handle = item.querySelector('.blk-handle');
+
+        item.addEventListener('dragstart', e => {
+          blkDragFrom = bidx;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragover', e => {
+          e.preventDefault();
+          blkDragOver = bidx;
+          items.forEach(el => el.classList.remove('drag-over'));
+          if (bidx !== blkDragFrom) item.classList.add('drag-over');
+        });
+        item.addEventListener('dragend', () => {
+          items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+          if (blkDragFrom >= 0 && blkDragOver >= 0 && blkDragFrom !== blkDragOver) {
+            sendCmd('reorder_block', { fromIndex: blkDragFrom, toIndex: blkDragOver });
+            showToast('↕️ Bloque movido a posición #' + (blkDragOver + 1));
+          }
+          blkDragFrom = -1; blkDragOver = -1;
+        });
+
+        if (handle) {
+          handle.addEventListener('touchstart', e => {
+            blkDragFrom = bidx; blkDragOver = bidx;
+            item.classList.add('dragging');
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchmove', e => {
+            if (blkDragFrom < 0) return;
+            const touch = e.touches[0];
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = elUnder ? elUnder.closest('.blk-item') : null;
+            items.forEach(el => el.classList.remove('drag-over'));
+            if (target) {
+              blkDragOver = parseInt(target.dataset.bidx, 10);
+              if (blkDragOver !== blkDragFrom) target.classList.add('drag-over');
+            }
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchend', () => {
+            items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+            if (blkDragFrom >= 0 && blkDragOver >= 0 && blkDragFrom !== blkDragOver) {
+              sendCmd('reorder_block', { fromIndex: blkDragFrom, toIndex: blkDragOver });
+              showToast('↕️ Bloque movido a posición #' + (blkDragOver + 1));
+            }
+            blkDragFrom = -1; blkDragOver = -1;
+          });
+        }
+      });
+    }
+
+    function openTrackModal(listIdx) {
+      const it = libItems[listIdx];
+      if (!it) return;
+      selectedLibTrack = it;
+      const playedSet = getPlayedTitleSet();
+      const tLow = (it.t || '').toLowerCase().trim();
+      const isPlayed = playedSet.has(tLow);
+      const blks = lastState?.scheduledBlocks || [];
+      const blkButtons = blks.map((b, bi) =>
+        `<button style="padding:7px 10px; font-size:12px; text-align:left;" onclick="addSelectedToBlock(${bi},'')">📦 ${b.name} (${b.trackCount} temas)</button>`
+      ).join('');
+
+      document.getElementById('trackModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:15px; font-weight:800; color:var(--text);">🎵 ${(it.t || '').replace(/</g,'&lt;')}${isPlayed ? '<span class="badge-played">✓ SONÓ</span>' : ''}</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">${(it.a || '').replace(/</g,'&lt;')} · ${(it.f || '').replace(/</g,'&lt;')}</div>
+          </div>
+          <button onclick="closeTrackModal()" style="padding:6px 10px;">✕</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="primary" onclick="doLibTrackAction('play_now')">🎚️ Reproducir ahora (Crossfade sin borrar la cola)</button>
+          <button class="green" onclick="doLibTrackAction('insert_next')">⬆ Agregar a siguiente en la cola</button>
+          <button onclick="doLibTrackAction('append')">➕ Agregar al final de la lista</button>
+          <button style="color:var(--cyan);" onclick="togglePreview(${listIdx}); closeTrackModal();">🎧 Pre-escuchar en mi teléfono</button>
+          <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:2px;">
+            <div class="label" style="color:var(--accent);">Agregar a un Bloque</div>
+            <div style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto;">
+              ${blkButtons}
+              <button style="padding:7px 10px; font-size:12px; color:#d8b4fe;" onclick="addSelectedToNewBlock()">➕ Crear bloque nuevo con esta canción...</button>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('trackModal').style.display = 'flex';
+    }
+
+    function addSelectedToBlock(blockIdx, blockName) {
+      if (!selectedLibTrack) return;
+      sendCmd('add_library_track_to_block', { path: selectedLibTrack.p, blockIndex: blockIdx, blockName: blockName });
+      showToast('📦 Agregada al bloque');
+      closeTrackModal();
+    }
+
+    function addSelectedToNewBlock() {
+      const name = prompt('Nombre del nuevo bloque:');
+      if (!name || !name.trim()) return;
+      addSelectedToBlock(-1, name.trim());
+    }
+
+    function closeTrackModal() {
+      document.getElementById('trackModal').style.display = 'none';
+    }
+
+    function doLibTrackAction(mode) {
+      if (!selectedLibTrack) return;
+      sendCmd('library_track_action', { path: selectedLibTrack.p, mode });
+      const msg = mode === 'play_now' ? '🎚️ Reproduciendo ahora con Crossfade...'
+                : (mode === 'insert_next' ? '⬆ Agregada como siguiente pista' : '➕ Agregada al final de la lista');
+      showToast(msg);
+      closeTrackModal();
+    }
+
+    function chatPickOne(encPath, mode) {
+      const p = decodeURIComponent(encPath);
+      if (!p) return;
+      sendCmd('library_track_action', { path: p, mode });
+      showToast(mode === 'play_now' ? '🎚️ Reproduciendo ahora...' : (mode === 'insert_next' ? '⬆ Puesta como siguiente' : '➕ Agregada a la cola'));
+    }
+
+    async function chatAddSelected(msgIdx) {
+      const boxes = document.querySelectorAll(`.chat-pick-cb[data-msg="${msgIdx}"]:checked`);
+      if (!boxes.length) { showToast('Marca al menos una canción primero'); return; }
+      for (const b of boxes) {
+        const p = decodeURIComponent(b.dataset.path || '');
+        if (p) {
+          await sendCmd('library_track_action', { path: p, mode: 'append' });
+          await new Promise(r => setTimeout(r, 150));
+          b.checked = false;
+        }
+      }
+      showToast(`✅ ${boxes.length} canciones agregadas a la cola`);
+    }
+
+    // =========================================================================
+    // MODO PERSONAL: Reproductor continuo en tu teléfono + Playlists en tu PC
+    // =========================================================================
+    let pQueue = [];
+    let pCurIdx = -1;
+    let pShuffle = false;
+    let pRepeat = true;
+    let pPlaylists = [];
+    let pLibItems = [];
+    let pLibOffset = 0;
+    let pLibMatched = 0;
+    let pLibTotal = 0;
+    let pSearchTimer = null;
+    let pYtLastQ = '';
+    let pYtCache = [];
+    let pDragFrom = -1;
+    let pDragOver = -1;
+    let pPreloadedIdx = -1;
+    let pPreloadedBlobUrl = null;
+    let pPreloadController = null;
+    let pLastSessionSaveMs = 0;
+    let pActivePlaylistId = null;
+    let pActivePlaylistName = '';
+
+    function updateActivePlaylistBadge() {
+      const lbl = document.getElementById('pActivePlLabel');
+      const hasActive = !!(pActivePlaylistId && pActivePlaylistName);
+      if (lbl) {
+        lbl.style.display = hasActive ? 'block' : 'none';
+        lbl.textContent = hasActive ? ('📋 Lista abierta: ' + pActivePlaylistName) : '';
+      }
+    }
+
+    function pOverwritePlaylistByIndex(idx) {
+      if (idx < 0 || idx >= pPlaylists.length) return;
+      pPlaylists[idx].tracks = pQueue.slice();
+      pActivePlaylistId = pPlaylists[idx].id;
+      pActivePlaylistName = pPlaylists[idx].name;
+      updateActivePlaylistBadge();
+      savePersonalSession(true);
+      savePersonalPlaylistsToPC();
+      syncPlaylistIfShared(pPlaylists[idx]);
+      renderPersonalPlaylists();
+      closePListModal();
+      showToast(`✅ Lista "${pPlaylists[idx].name}" actualizada (${pQueue.length} pistas)`);
+    }
+
+    function pOverwriteActivePlaylist() {
+      if (!pQueue.length) { showToast('Tu cola personal está vacía'); return; }
+      if (pActivePlaylistId) {
+        const idx = pPlaylists.findIndex(pl => pl.id === pActivePlaylistId);
+        if (idx >= 0) {
+          pOverwritePlaylistByIndex(idx);
+          return;
+        }
+      }
+      // If no playlist is currently bound, let user pick which existing playlist to overwrite (or create new)
+      if (!pPlaylists.length) {
+        pSaveQueueAsPlaylist();
+        return;
+      }
+      const btns = pPlaylists.map((pl, pi) =>
+        `<button class="green" style="width:100%; text-align:left; margin-bottom:6px;" onclick="pOverwritePlaylistByIndex(${pi})">💾 Guardar encima de: ${(pl.name || '').replace(/</g,'&lt;')} (${(pl.tracks || []).length} pistas)</button>`
+      ).join('');
+      document.getElementById('pListModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:14px; font-weight:700;">¿En qué lista quieres guardar (${pQueue.length} pistas)?</div>
+          <button onclick="closePListModal()" style="padding:5px 9px;">✕</button>
+        </div>
+        ${btns}
+        <button style="width:100%; margin-top:4px; color:#d8b4fe;" onclick="closePListModal(); pSaveQueueAsPlaylist();">➕ Guardar como lista nueva...</button>`;
+      document.getElementById('pListModal').style.display = 'flex';
+    }
+
+    function getPersonalSessionKey() {
+      return 'patiperro_personal_session_' + (currentUserId || 'admin');
+    }
+
+    function savePersonalSession(force) {
+      const now = Date.now();
+      if (!force && (now - pLastSessionSaveMs) < 3500) return;
+      pLastSessionSaveMs = now;
+      try {
+        localStorage.setItem(getPersonalSessionKey(), JSON.stringify({
+          queue: pQueue,
+          curIdx: pCurIdx,
+          curTime: (pAudioEl && isFinite(pAudioEl.currentTime)) ? pAudioEl.currentTime : 0,
+          shuffle: pShuffle,
+          repeat: pRepeat,
+          activePlId: pActivePlaylistId,
+          activePlName: pActivePlaylistName
+        }));
+      } catch (_) {}
+    }
+
+    function restorePersonalSession() {
+      try {
+        const raw = localStorage.getItem(getPersonalSessionKey())
+                 || (currentUserId === 'admin' ? localStorage.getItem('patiperro_personal_session') : null);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (typeof s.shuffle === 'boolean') pShuffle = s.shuffle;
+        if (typeof s.repeat === 'boolean') pRepeat = s.repeat;
+        if (s.activePlId) { pActivePlaylistId = s.activePlId; pActivePlaylistName = s.activePlName || ''; }
+        updateActivePlaylistBadge();
+        const shBtn = document.getElementById('pShuffleBtn');
+        if (shBtn) shBtn.className = pShuffle ? 'primary' : '';
+        const rpBtn = document.getElementById('pRepeatBtn');
+        if (rpBtn) rpBtn.className = pRepeat ? 'green' : '';
+
+        if (Array.isArray(s.queue) && s.queue.length > 0) {
+          pQueue = s.queue;
+          pCurIdx = (typeof s.curIdx === 'number' && s.curIdx >= 0 && s.curIdx < pQueue.length) ? s.curIdx : 0;
+          const tr = pQueue[pCurIdx];
+          const dispArtist = resolveDisplayArtistJs(tr.a, tr.f);
+          document.getElementById('pNowTitle').textContent = tr.t || 'Sin título';
+          document.getElementById('pNowArtist').textContent = dispArtist;
+          if (pAudioEl && PIN) {
+            pAudioEl.src = pTrackStreamUrl(tr, false);
+            const savedPos = (typeof s.curTime === 'number' && s.curTime > 1) ? s.curTime : 0;
+            if (savedPos > 0) {
+              const seekOnce = () => {
+                try {
+                  if (pAudioEl.duration && savedPos < pAudioEl.duration - 2)
+                    pAudioEl.currentTime = savedPos;
+                } catch (_) {}
+                pAudioEl.removeEventListener('loadedmetadata', seekOnce);
+              };
+              pAudioEl.addEventListener('loadedmetadata', seekOnce);
+            }
+          }
+          renderPersonalQueue();
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener('pagehide', () => savePersonalSession(true));
+    window.addEventListener('beforeunload', () => savePersonalSession(true));
+
+    const pAudioEl = document.getElementById('pAudio');
+    if (pAudioEl) {
+      pAudioEl.addEventListener('ended', () => pNext());
+      pAudioEl.addEventListener('play', () => {
+        const b = document.getElementById('pPlayBtn');
+        if (b) b.textContent = '⏸';
+        if ('mediaSession' in navigator) {
+          try { navigator.mediaSession.playbackState = 'playing'; } catch (_) {}
+        }
+      });
+      pAudioEl.addEventListener('pause', () => {
+        const b = document.getElementById('pPlayBtn');
+        if (b) b.textContent = '▶';
+        if ('mediaSession' in navigator) {
+          try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
+        }
+      });
+      pAudioEl.addEventListener('loadedmetadata', () => {
+        if ('mediaSession' in navigator && pAudioEl.duration && isFinite(pAudioEl.duration)) {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration: pAudioEl.duration,
+              playbackRate: pAudioEl.playbackRate || 1,
+              position: pAudioEl.currentTime || 0
+            });
+          } catch (_) {}
+        }
+      });
+      // Prebuffer the next song into a local Blob URL when 60% through current song
+      // so switching tracks while the phone screen is LOCKED happens in 0ms (no network stall!)
+      pAudioEl.addEventListener('timeupdate', () => {
+        savePersonalSession(false);
+        if (pAudioEl.duration > 15 && pAudioEl.currentTime > 5) {
+          const nextIdx = pComputeNextIndex();
+          if (nextIdx >= 0 && nextIdx !== pPreloadedIdx) {
+            pPreloadNextTrack(nextIdx);
+          }
+        }
+      });
+    }
+
+    let pPlannedNextIdx = -1;
+    let pActiveBlobUrl = null;
+
+    function pComputeNextIndex(forceRecalc) {
+      if (!pQueue.length) return -1;
+      if (pShuffle && pQueue.length > 1) {
+        if (!forceRecalc && pPlannedNextIdx >= 0 && pPlannedNextIdx < pQueue.length && pPlannedNextIdx !== pCurIdx) {
+          return pPlannedNextIdx;
+        }
+        let nxt = Math.floor(Math.random() * pQueue.length);
+        if (nxt === pCurIdx) nxt = (nxt + 1) % pQueue.length;
+        pPlannedNextIdx = nxt;
+        return nxt;
+      }
+      pPlannedNextIdx = -1;
+      if (pCurIdx + 1 < pQueue.length) return pCurIdx + 1;
+      if (pRepeat) return 0;
+      return -1;
+    }
+
+    async function pPreloadNextTrack(nextIdx) {
+      if (nextIdx < 0 || nextIdx >= pQueue.length || nextIdx === pPreloadedIdx) return;
+      pPreloadedIdx = nextIdx;
+      if (pPreloadController) { try { pPreloadController.abort(); } catch (_) {} }
+      pPreloadController = new AbortController();
+      const tr = pQueue[nextIdx];
+      try {
+        let blob = null;
+        // 1. Check Offline Cache FIRST (works 100% when PC is OFF or phone is in Airplane Mode!)
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(OFFLINE_CACHE_NAME);
+            const cachedResp = await cache.match(getOfflineTrackCacheKey(tr));
+            if (cachedResp) blob = await cachedResp.blob();
+          } catch (_) {}
+        }
+        // 2. Otherwise prebuffer from PC stream
+        if (!blob) {
+          const res = await fetch(pTrackStreamUrl(tr, false), { signal: pPreloadController.signal });
+          if (!res.ok) { if (pPreloadedIdx === nextIdx) pPreloadedIdx = -1; return; }
+          blob = await res.blob();
+        }
+        if (pPreloadedIdx !== nextIdx) return;
+        if (pPreloadedBlobUrl) { try { URL.revokeObjectURL(pPreloadedBlobUrl); } catch (_) {} }
+        pPreloadedBlobUrl = URL.createObjectURL(blob);
+      } catch (_) {
+        if (pPreloadedIdx === nextIdx) pPreloadedIdx = -1;
+      }
+    }
+
+    function pTrackStreamUrl(tr, asDownload) {
+      const q = (tr.i !== undefined && tr.i !== null && tr.i >= 0)
+        ? `idx=${tr.i}&p=${encodeURIComponent(tr.p || '')}`
+        : `p=${encodeURIComponent(tr.p || '')}`;
+      return `/api/preview?${q}&pin=${encodeURIComponent(PIN)}` + (asDownload ? '&download=1' : '');
+    }
+
+    const OFFLINE_CACHE_NAME = 'patiperro-offline-v1';
+    let offlineSavedPaths = new Set();
+
+    function getOfflineTrackCacheKey(tr) {
+      return '/offline-track/' + encodeURIComponent((tr && tr.p) ? tr.p : String(tr?.i ?? ''));
+    }
+
+    async function refreshOfflineSavedSet() {
+      if (!('caches' in window)) return;
+      try {
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        const keys = await cache.keys();
+        const s = new Set();
+        keys.forEach(req => {
+          const u = new URL(req.url);
+          if (u.pathname.startsWith('/offline-track/')) {
+            s.add(decodeURIComponent(u.pathname.replace('/offline-track/', '')));
+          }
+        });
+        offlineSavedPaths = s;
+        renderPersonalPlaylists();
+        renderPersonalQueue();
+      } catch (_) {}
+    }
+
+    async function saveTrackOffline(tr) {
+      if (!('caches' in window) || !tr) return false;
+      const cache = await caches.open(OFFLINE_CACHE_NAME);
+      const key = getOfflineTrackCacheKey(tr);
+      const existing = await cache.match(key);
+      if (existing) return true;
+      const resp = await fetch(pTrackStreamUrl(tr, false));
+      if (!resp.ok) return false;
+      await cache.put(key, resp);
+      offlineSavedPaths.add(tr.p || String(tr.i ?? ''));
+      return true;
+    }
+
+    async function savePlaylistOffline(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl || !pl.tracks || !pl.tracks.length) { showToast('Esta lista no tiene canciones'); return; }
+      if (!('caches' in window)) { showToast('Tu navegador no soporta caché offline'); return; }
+
+      let done = 0;
+      const total = pl.tracks.length;
+      showToast(`📥 Guardando offline 0/${total}...`);
+      for (let i = 0; i < total; i++) {
+        try {
+          const ok = await saveTrackOffline(pl.tracks[i]);
+          if (ok) done++;
+          showToast(`📥 Guardando offline ${done}/${total}...`);
+        } catch (_) {}
+      }
+      await refreshOfflineSavedSet();
+      showToast(`✅ "${pl.name}" lista SIN INTERNET (${done}/${total} temas guardados en tu móvil)`);
+    }
+
+    async function removePlaylistOffline(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl || !pl.tracks || !('caches' in window)) return;
+      const cache = await caches.open(OFFLINE_CACHE_NAME);
+      for (const tr of pl.tracks) {
+        await cache.delete(getOfflineTrackCacheKey(tr));
+      }
+      await refreshOfflineSavedSet();
+      showToast(`🗑️ Copia offline eliminada de "${pl.name}"`);
+    }
+
+    function pPlayIndex(idx) {
+      if (idx < 0 || idx >= pQueue.length) return;
+      pCurIdx = idx;
+      pPlannedNextIdx = -1;
+      const tr = pQueue[idx];
+      const dispArtist = resolveDisplayArtistJs(tr.a, tr.f);
+      document.getElementById('pNowTitle').textContent = tr.t || 'Sin título';
+      document.getElementById('pNowArtist').textContent = dispArtist;
+
+      // CRITICAL FOR LOCK-SCREEN CONTINUOUS PLAYBACK (Android/iOS):
+      // If the next track was already preloaded into a local Blob URL (either from Offline Cache
+      // OR from PC), assign src and call play() SYNCHRONOUSLY with ZERO 'await' calls so the
+      // mobile OS never drops audio focus during the 'ended' event!
+      if (pPreloadedIdx === idx && pPreloadedBlobUrl) {
+        const readyUrl = pPreloadedBlobUrl;
+        pPreloadedBlobUrl = null;
+        pPreloadedIdx = -1;
+        if (pActiveBlobUrl) { try { URL.revokeObjectURL(pActiveBlobUrl); } catch (_) {} }
+        pActiveBlobUrl = readyUrl;
+        pAudioEl.src = readyUrl;
+        pFinishPlayStart(idx, tr, dispArtist);
+        return;
+      }
+
+      // Fallback (manual tap on a non-preloaded track): check Offline Cache then PC stream
+      (async () => {
+        let usedLocalSource = false;
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(OFFLINE_CACHE_NAME);
+            const cachedResp = await cache.match(getOfflineTrackCacheKey(tr));
+            if (cachedResp) {
+              const blob = await cachedResp.blob();
+              if (pCurIdx !== idx) return;
+              const blobUrl = URL.createObjectURL(blob);
+              if (pActiveBlobUrl) { try { URL.revokeObjectURL(pActiveBlobUrl); } catch (_) {} }
+              pActiveBlobUrl = blobUrl;
+              pAudioEl.src = blobUrl;
+              usedLocalSource = true;
+            }
+          } catch (_) {}
+        }
+        if (pCurIdx !== idx) return;
+        if (!usedLocalSource) {
+          if (pActiveBlobUrl) { try { URL.revokeObjectURL(pActiveBlobUrl); } catch (_) {} pActiveBlobUrl = null; }
+          pAudioEl.src = pTrackStreamUrl(tr, false);
+        }
+        pFinishPlayStart(idx, tr, dispArtist);
+      })();
+    }
+
+    function pFinishPlayStart(idx, tr, dispArtist) {
+      const playPromise = pAudioEl.play();
+      if (playPromise && playPromise.catch) {
+        playPromise.catch(() => {
+          setTimeout(() => pAudioEl.play().catch(() => {}), 250);
+        });
+      }
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: tr.t || 'Sputy9',
+            artist: dispArtist,
+            album: 'Sputy9',
+            artwork: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }]
+          });
+          navigator.mediaSession.playbackState = 'playing';
+          navigator.mediaSession.setActionHandler('previoustrack', () => pPrev());
+          navigator.mediaSession.setActionHandler('nexttrack', () => pNext());
+          navigator.mediaSession.setActionHandler('play', () => pAudioEl.play());
+          navigator.mediaSession.setActionHandler('pause', () => pAudioEl.pause());
+        } catch (_) {}
+      }
+
+      // Immediately start prebuffering the following track in the background (from Offline Cache or PC)
+      const nxt = pComputeNextIndex(true);
+      if (nxt >= 0 && nxt !== idx) pPreloadNextTrack(nxt);
+
+      // Record play statistic in background (non-blocking, zero AI tokens)
+      try {
+        fetch('/api/stats/play', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify({ p: tr.p || '', t: tr.t || '', a: dispArtist })
+        }).catch(() => {});
+      } catch (_) {}
+
+      savePersonalSession(true);
+      renderPersonalQueue();
+    }
+
+    function pTogglePlay() {
+      if (!pAudioEl.src && pQueue.length > 0) { pPlayIndex(0); return; }
+      if (pAudioEl.paused) pAudioEl.play().catch(() => {});
+      else pAudioEl.pause();
+    }
+
+    function pNext() {
+      if (!pQueue.length) return;
+      const nxt = pComputeNextIndex(false);
+      if (nxt >= 0) pPlayIndex(nxt);
+    }
+
+    function pPrev() {
+      if (!pQueue.length) return;
+      if (pAudioEl.currentTime > 4) { pAudioEl.currentTime = 0; return; }
+      if (pCurIdx > 0) pPlayIndex(pCurIdx - 1);
+      else if (pRepeat) pPlayIndex(pQueue.length - 1);
+    }
+
+    function pToggleShuffle() {
+      pShuffle = !pShuffle;
+      const b = document.getElementById('pShuffleBtn');
+      if (b) b.className = pShuffle ? 'primary' : '';
+      showToast(pShuffle ? '🔀 Aleatorio activado' : 'Aleatorio desactivado');
+    }
+
+    function pToggleRepeat() {
+      pRepeat = !pRepeat;
+      const b = document.getElementById('pRepeatBtn');
+      if (b) b.className = pRepeat ? 'green' : '';
+      showToast(pRepeat ? '🔁 Repetir lista activado' : 'Repetir desactivado');
+    }
+
+    function pClearQueue() {
+      pQueue = []; pCurIdx = -1;
+      pActivePlaylistId = null; pActivePlaylistName = '';
+      updateActivePlaylistBadge();
+      pAudioEl.pause(); pAudioEl.removeAttribute('src'); pAudioEl.load();
+      document.getElementById('pNowTitle').textContent = 'Elige una lista o canción';
+      document.getElementById('pNowArtist').textContent = '--';
+      renderPersonalQueue();
+    }
+
+    function pReorderQueue(fromIdx, toIdx) {
+      if (fromIdx < 0 || toIdx < 0 || fromIdx >= pQueue.length || toIdx >= pQueue.length || fromIdx === toIdx) return;
+      const [moved] = pQueue.splice(fromIdx, 1);
+      pQueue.splice(toIdx, 0, moved);
+      if (pCurIdx === fromIdx) pCurIdx = toIdx;
+      else if (fromIdx < pCurIdx && toIdx >= pCurIdx) pCurIdx--;
+      else if (fromIdx > pCurIdx && toIdx <= pCurIdx) pCurIdx++;
+      pPreloadedIdx = -1; // refresh prebuffer for new next track
+      const nxt = pComputeNextIndex();
+      if (nxt >= 0 && nxt !== pCurIdx) pPreloadNextTrack(nxt);
+      renderPersonalQueue();
+    }
+
+    function bindPersonalQueueDrag() {
+      const container = document.getElementById('pQueueList');
+      if (!container) return;
+      const items = container.querySelectorAll('.pq-item');
+      items.forEach(item => {
+        const idx = parseInt(item.dataset.pidx, 10);
+        const handle = item.querySelector('.pq-handle');
+
+        item.addEventListener('dragstart', e => {
+          pDragFrom = idx;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragover', e => {
+          e.preventDefault();
+          pDragOver = idx;
+          items.forEach(el => el.classList.remove('drag-over'));
+          if (idx !== pDragFrom) item.classList.add('drag-over');
+        });
+        item.addEventListener('dragend', () => {
+          items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+          if (pDragFrom >= 0 && pDragOver >= 0 && pDragFrom !== pDragOver) {
+            pReorderQueue(pDragFrom, pDragOver);
+            showToast('↕️ Movida a posición #' + (pDragOver + 1));
+          }
+          pDragFrom = -1; pDragOver = -1;
+        });
+
+        if (handle) {
+          handle.addEventListener('touchstart', e => {
+            pDragFrom = idx; pDragOver = idx;
+            item.classList.add('dragging');
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchmove', e => {
+            if (pDragFrom < 0) return;
+            const touch = e.touches[0];
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = elUnder ? elUnder.closest('.pq-item') : null;
+            items.forEach(el => el.classList.remove('drag-over'));
+            if (target) {
+              pDragOver = parseInt(target.dataset.pidx, 10);
+              if (pDragOver !== pDragFrom) target.classList.add('drag-over');
+            }
+            e.preventDefault();
+          }, { passive: false });
+
+          handle.addEventListener('touchend', () => {
+            items.forEach(el => el.classList.remove('dragging', 'drag-over'));
+            if (pDragFrom >= 0 && pDragOver >= 0 && pDragFrom !== pDragOver) {
+              pReorderQueue(pDragFrom, pDragOver);
+              showToast('↕️ Movida a posición #' + (pDragOver + 1));
+            }
+            pDragFrom = -1; pDragOver = -1;
+          });
+        }
+      });
+    }
+
+    function renderPersonalQueue() {
+      savePersonalSession(true);
+      let totalSec = 0;
+      pQueue.forEach(tr => totalSec += (tr.d > 1 ? tr.d : 210));
+      document.getElementById('pQueueSummary').textContent = `${pQueue.length} pistas · ${fmtDur(totalSec)}`;
+      const box = document.getElementById('pQueueList');
+      if (!box) return;
+      box.innerHTML = pQueue.map((tr, i) => {
+        const dispA = resolveDisplayArtistJs(tr.a, tr.f);
+        const playing = (i === pCurIdx);
+        return `
+          <div class="q-item pq-item ${playing ? 'playing' : ''}" draggable="true" data-pidx="${i}">
+            <div class="drag-handle pq-handle" title="Arrastrar para ordenar">☰</div>
+            <div class="q-meta" style="cursor:pointer;" onclick="pPlayIndex(${i})">
+              <div class="q-title">${playing ? '▶ ' : `${i + 1}. `}${(tr.t || '').replace(/</g,'&lt;')}</div>
+              <div class="q-sub">${dispA.replace(/</g,'&lt;')}${tr.d ? ' · ' + fmtDur(tr.d) : ''}</div>
+            </div>
+            <div style="display:flex; gap:4px;" onclick="event.stopPropagation()">
+              <a href="${pTrackStreamUrl(tr, true)}" download style="text-decoration:none;"><button style="padding:5px 7px; font-size:11px;" title="Guardar MP3 en el teléfono">💾</button></a>
+              <button class="danger" style="padding:5px 7px; font-size:11px;" onclick="pRemoveFromQueue(${i})">✕</button>
+            </div>
+          </div>`;
+      }).join('') || '<p style="color:var(--muted); text-align:center; padding:20px;">Tu cola personal está vacía. Ve a 🔍 Buscar o 📋 Mis Listas.</p>';
+      bindPersonalQueueDrag();
+    }
+
+    function pRemoveFromQueue(idx) {
+      pQueue.splice(idx, 1);
+      if (idx < pCurIdx) pCurIdx--;
+      else if (idx === pCurIdx) { pCurIdx = -1; }
+      renderPersonalQueue();
+    }
+
+    let pSharedPlaylists = [];
+    let pShareTargets = [];
+    let pEditAddSearchTimer = null;
+    let pEditAddResults = [];
+
+    async function fetchPersonalPlaylists() {
+      const backupKey = 'patiperro_playlists_backup_' + (currentUserId || 'admin');
+      if (!PIN) return;
+      fetchSharedPlaylists();
+      try {
+        const res = await fetch('/api/personal_playlists', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        pPlaylists = Array.isArray(data.playlists) ? data.playlists : [];
+        try { localStorage.setItem(backupKey, JSON.stringify(pPlaylists)); } catch (_) {}
+        renderPersonalPlaylists();
+      } catch (_) {
+        // Offline fallback: load saved playlists from phone localStorage so you can play in Airplane Mode!
+        try {
+          const raw = localStorage.getItem(backupKey);
+          if (raw) {
+            pPlaylists = JSON.parse(raw);
+            renderPersonalPlaylists();
+          }
+        } catch (__) {}
+      }
+    }
+
+    async function fetchSharedPlaylists() {
+      if (!PIN) return;
+      try {
+        const res = await fetch('/api/shared_playlists', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        pSharedPlaylists = Array.isArray(data.playlists) ? data.playlists : [];
+        renderPersonalPlaylists();
+        renderSharedPlaylists();
+      } catch (_) {}
+    }
+
+    async function syncPlaylistIfShared(pl) {
+      if (!pl || !PIN) return;
+      const sh = pSharedPlaylists.find(x => x.id === pl.id && x.ownerId === currentUserId);
+      const sw = (pl.shareWith && pl.shareWith.length) ? pl.shareWith : (sh ? sh.shareWith : null);
+      if (!sw || !sw.length) return;
+      try {
+        await fetch('/api/shared_playlists', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify({ op: 'publish', id: pl.id, name: pl.name, tracks: pl.tracks || [], shareWith: sw })
+        });
+        fetchSharedPlaylists();
+      } catch (_) {}
+    }
+
+    async function savePersonalPlaylistsToPC() {
+      if (!PIN) return;
+      try {
+        await fetch('/api/personal_playlists', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify(pPlaylists)
+        });
+      } catch (_) {}
+    }
+
+    function pCreatePlaylistPrompt() {
+      const name = prompt('Nombre de tu nueva lista personal (ej. Para el coche):');
+      if (!name || !name.trim()) return;
+      pPlaylists.unshift({ id: 'pl_' + Date.now(), name: name.trim(), tracks: [] });
+      savePersonalPlaylistsToPC();
+      renderPersonalPlaylists();
+      showToast('📋 Lista guardada en tu PC: ' + name.trim());
+    }
+
+    function pSaveQueueAsPlaylist() {
+      if (!pQueue.length) { showToast('Tu cola personal está vacía'); return; }
+      const name = prompt('Nombre para guardar esta cola como lista nueva en tu PC:');
+      if (!name || !name.trim()) return;
+      const newPl = { id: 'pl_' + Date.now(), name: name.trim(), tracks: pQueue.slice() };
+      pPlaylists.unshift(newPl);
+      pActivePlaylistId = newPl.id;
+      pActivePlaylistName = newPl.name;
+      updateActivePlaylistBadge();
+      savePersonalSession(true);
+      savePersonalPlaylistsToPC();
+      renderPersonalPlaylists();
+      showToast('💾 Lista guardada (' + pQueue.length + ' pistas) — elige si quieres compartirla');
+      openShareModal(0);
+    }
+
+    function pPlayPlaylist(plIdx, shuffled) {
+      const pl = pPlaylists[plIdx];
+      if (!pl || !pl.tracks || !pl.tracks.length) { showToast('Esta lista aún no tiene canciones'); return; }
+      pActivePlaylistId = pl.id;
+      pActivePlaylistName = pl.name;
+      updateActivePlaylistBadge();
+      pQueue = pl.tracks.slice();
+      if (shuffled) {
+        for (let i = pQueue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pQueue[i], pQueue[j]] = [pQueue[j], pQueue[i]];
+        }
+      }
+      openTab('p-player', document.querySelector('#navPersonal button'));
+      pPlayIndex(0);
+      showToast('🎧 Reproduciendo: ' + pl.name);
+    }
+
+    async function pDeletePlaylist(plIdx) {
+      if (!confirm('¿Borrar esta lista personal de tu PC?')) return;
+      const removed = pPlaylists.splice(plIdx, 1)[0];
+      savePersonalPlaylistsToPC();
+      if (removed && removed.id) {
+        try {
+          await fetch('/api/shared_playlists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+            body: JSON.stringify({ op: 'delete', id: removed.id })
+          });
+          fetchSharedPlaylists();
+        } catch (_) {}
+      }
+      renderPersonalPlaylists();
+      showToast('🗑️ Lista borrada');
+    }
+
+    function getMySharedMeta(plId) {
+      return pSharedPlaylists.find(x => x.id === plId && x.ownerId === currentUserId) || null;
+    }
+
+    function renderPersonalPlaylists() {
+      const box = document.getElementById('pPlaylistsContainer');
+      if (!box) return;
+      box.innerHTML = pPlaylists.map((pl, pi) => {
+        const tracks = pl.tracks || [];
+        let sec = 0;
+        let offCnt = 0;
+        tracks.forEach(t => {
+          sec += (t.d > 1 ? t.d : 210);
+          if (offlineSavedPaths.has(t.p || String(t.i ?? ''))) offCnt++;
+        });
+        const allOffline = tracks.length > 0 && offCnt === tracks.length;
+        const offBadge = allOffline
+          ? `<span class="badge-played">✓ SIN INTERNET</span>`
+          : (offCnt > 0 ? `<span class="badge-live">${offCnt}/${tracks.length} offline</span>` : '');
+        const sh = getMySharedMeta(pl.id);
+        const shBadge = sh
+          ? ((sh.shareWith || []).includes('*')
+              ? `<span class="badge-live" style="background:rgba(168,85,247,0.22); color:#e9d5ff; border-color:rgba(168,85,247,0.45);">🌐 Todos</span>`
+              : `<span class="badge-live" style="background:rgba(168,85,247,0.22); color:#e9d5ff; border-color:rgba(168,85,247,0.45);">👥 ${(sh.shareWith || []).length}</span>`)
+          : '';
+        return `
+          <div class="card" style="padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="min-width:0; flex:1; cursor:pointer;" onclick="openPListDetail(${pi})">
+                <div style="font-size:15px; font-weight:700;">📋 ${(pl.name || '').replace(/</g,'&lt;')}${shBadge}${offBadge}</div>
+                <div style="font-size:11px; color:var(--muted);">${tracks.length} pistas · ${fmtDur(sec)} · Toca para editar</div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="green" style="padding:6px 9px; font-size:12px;" title="Reproducir" onclick="pPlayPlaylist(${pi}, false)">▶</button>
+                <button style="padding:6px 8px; font-size:12px; color:#d8b4fe;" title="Compartir con otros usuarios" onclick="openShareModal(${pi})">🤝</button>
+                <button style="padding:6px 8px; font-size:12px; color:var(--cyan);" title="Guardar lista completa en el móvil sin internet" onclick="savePlaylistOffline(${pi})">📥</button>
+                <button class="danger" style="padding:6px 8px; font-size:11px;" title="Borrar lista" onclick="pDeletePlaylist(${pi})">🗑️</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<p style="color:var(--muted); text-align:center; padding:24px;">Aún no tienes listas personales. Pulsa ➕ Nueva o agrega canciones desde 🔍 Buscar.</p>';
+    }
+
+    function renderSharedPlaylists() {
+      const box = document.getElementById('pSharedPlaylistsContainer');
+      if (!box) return;
+      const others = pSharedPlaylists.filter(x => x.ownerId !== currentUserId);
+      if (!others.length) {
+        box.innerHTML = '<p style="color:var(--muted); text-align:center; padding:14px; font-size:12px;">Nadie ha compartido listas contigo todavía. Pulsa 🤝 en cualquiera de tus listas para compartirla.</p>';
+        return;
+      }
+      box.innerHTML = others.map((pl, si) => {
+        const tracks = pl.tracks || [];
+        let sec = 0;
+        tracks.forEach(t => sec += (t.d > 1 ? t.d : 210));
+        const isAll = (pl.shareWith || []).includes('*');
+        const scopeBadge = isAll
+          ? `<span class="badge-live" style="background:rgba(168,85,247,0.22); color:#e9d5ff;">🌐 Todos</span>`
+          : `<span class="badge-live" style="background:rgba(56,189,248,0.18); color:#bae6fd;">👤 Para ti</span>`;
+        return `
+          <div class="card" style="padding:12px; border-color:rgba(168,85,247,0.35);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="min-width:0; flex:1; cursor:pointer;" onclick="openSharedListDetail(${si})">
+                <div style="font-size:15px; font-weight:700; color:#f3e8ff;">🤝 ${(pl.name || '').replace(/</g,'&lt;')}${scopeBadge}</div>
+                <div style="font-size:11px; color:var(--muted);">De: <b>${(pl.ownerName || 'Usuario').replace(/</g,'&lt;')}</b> · ${tracks.length} pistas · ${fmtDur(sec)}</div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="green" style="padding:6px 9px; font-size:12px;" title="Reproducir" onclick="pPlaySharedPlaylist(${si}, false)">▶</button>
+                <button class="primary" style="padding:6px 9px; font-size:11px;" title="Guardar copia en mi perfil para editarla" onclick="pCopySharedToMyProfile(${si})">📋 Copiar</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openSharedListDetail(sIdx) {
+      const others = pSharedPlaylists.filter(x => x.ownerId !== currentUserId);
+      const pl = others[sIdx];
+      if (!pl) return;
+      const tracks = pl.tracks || [];
+      document.getElementById('pListModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div>
+            <div style="font-size:16px; font-weight:800; color:#d8b4fe;">🤝 ${(pl.name || '').replace(/</g,'&lt;')} (${tracks.length})</div>
+            <div style="font-size:11px; color:var(--muted);">Compartida por: ${(pl.ownerName || 'Usuario').replace(/</g,'&lt;')}</div>
+          </div>
+          <button onclick="closePListModal()" style="padding:6px 10px;">✕</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+          <button class="green" style="flex:1;" onclick="closePListModal(); pPlaySharedPlaylist(${sIdx}, false)">▶ Reproducir</button>
+          <button style="flex:1;" onclick="closePListModal(); pPlaySharedPlaylist(${sIdx}, true)">🔀 Aleatorio</button>
+          <button class="primary" style="width:100%;" onclick="closePListModal(); pCopySharedToMyProfile(${sIdx})">📋 Guardar copia en MI perfil (para quitar/poner canciones)</button>
+        </div>
+        <div style="max-height:50vh; overflow-y:auto;">` +
+        (tracks.map((t, ti) => `
+          <div class="q-item" style="margin-bottom:5px;">
+            <div class="q-meta">
+              <div class="q-title">${ti + 1}. ${(t.t || '').replace(/</g,'&lt;')}</div>
+              <div class="q-sub">${resolveDisplayArtistJs(t.a, t.f).replace(/</g,'&lt;')}</div>
+            </div>
+          </div>
+        `).join('') || '<p style="color:var(--muted); font-size:12px;">Sin canciones.</p>') +
+        `</div>`;
+      document.getElementById('pListModal').style.display = 'flex';
+    }
+
+    function pPlaySharedPlaylist(sIdx, shuffled) {
+      const others = pSharedPlaylists.filter(x => x.ownerId !== currentUserId);
+      const pl = others[sIdx];
+      if (!pl || !pl.tracks || !pl.tracks.length) { showToast('Esta lista está vacía'); return; }
+      pActivePlaylistId = null;
+      pActivePlaylistName = '';
+      updateActivePlaylistBadge();
+      pQueue = pl.tracks.slice();
+      if (shuffled) {
+        for (let i = pQueue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pQueue[i], pQueue[j]] = [pQueue[j], pQueue[i]];
+        }
+      }
+      openTab('p-player', document.querySelector('#navPersonal button'));
+      pPlayIndex(0);
+      showToast(`🤝 Reproduciendo "${pl.name}" de ${pl.ownerName}`);
+    }
+
+    function pCopySharedToMyProfile(sIdx) {
+      const others = pSharedPlaylists.filter(x => x.ownerId !== currentUserId);
+      const pl = others[sIdx];
+      if (!pl) return;
+      const customName = prompt('Nombre para guardar esta lista en tu perfil (podrás quitar y agregar canciones):', pl.name);
+      if (!customName || !customName.trim()) return;
+      const copyPl = {
+        id: 'pl_' + Date.now(),
+        name: customName.trim(),
+        tracks: (pl.tracks || []).map(t => Object.assign({}, t))
+      };
+      pPlaylists.unshift(copyPl);
+      savePersonalPlaylistsToPC();
+      renderPersonalPlaylists();
+      showToast(`✅ Guardada en tu perfil: "${copyPl.name}" — ya puedes editarla`);
+      openPListDetail(0);
+    }
+
+    async function openShareModal(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl) return;
+      try {
+        const res = await fetch('/api/share_targets', { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        const d = await res.json();
+        pShareTargets = Array.isArray(d.targets) ? d.targets : [];
+      } catch (_) { pShareTargets = []; }
+
+      const sh = getMySharedMeta(pl.id);
+      const curSw = sh ? (sh.shareWith || []) : [];
+      const modeVal = curSw.includes('*') ? 'all' : (curSw.length > 0 ? 'pick' : 'private');
+
+      const userChecks = pShareTargets.length
+        ? pShareTargets.map(u => {
+            const chk = curSw.includes(u.id) ? 'checked' : '';
+            return `<label style="display:flex; align-items:center; gap:8px; padding:8px; background:rgba(255,255,255,0.04); border-radius:8px; margin-bottom:5px; cursor:pointer;">
+              <input type="checkbox" class="share-user-chk" value="${u.id.replace(/"/g,'&quot;')}" ${chk} style="width:18px; height:18px; margin:0;" />
+              <span style="font-size:13px; font-weight:600;">👤 ${(u.name || '').replace(/</g,'&lt;')}</span>
+            </label>`;
+          }).join('')
+        : '<p style="font-size:12px; color:var(--muted);">No hay otros usuarios creados aún (puedes elegir "Todos" para que la vean cuando se creen).</p>';
+
+      document.getElementById('shareModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:16px; font-weight:800; color:#d8b4fe;">🤝 Compartir "${(pl.name || '').replace(/</g,'&lt;')}"</div>
+          <button onclick="closeShareModal()" style="padding:5px 9px;">✕</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+          <label style="display:flex; align-items:center; gap:8px; padding:10px; background:rgba(255,255,255,0.05); border-radius:10px; cursor:pointer;">
+            <input type="radio" name="shareMode" value="private" ${modeVal === 'private' ? 'checked' : ''} onchange="toggleShareUserList()" style="width:18px; height:18px; margin:0;" />
+            <div><div style="font-size:13px; font-weight:700;">🔒 Privada (solo yo)</div><div style="font-size:11px; color:var(--muted);">Nadie más podrá ver esta lista</div></div>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; padding:10px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); border-radius:10px; cursor:pointer;">
+            <input type="radio" name="shareMode" value="all" ${modeVal === 'all' ? 'checked' : ''} onchange="toggleShareUserList()" style="width:18px; height:18px; margin:0;" />
+            <div><div style="font-size:13px; font-weight:700; color:#e9d5ff;">🌐 Compartir con TODOS los usuarios</div><div style="font-size:11px; color:var(--muted);">Todos podrán escucharla o copiarla a su perfil</div></div>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; padding:10px; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.3); border-radius:10px; cursor:pointer;">
+            <input type="radio" name="shareMode" value="pick" ${modeVal === 'pick' ? 'checked' : ''} onchange="toggleShareUserList()" style="width:18px; height:18px; margin:0;" />
+            <div><div style="font-size:13px; font-weight:700; color:#bae6fd;">👥 Elegir usuarios específicos</div><div style="font-size:11px; color:var(--muted);">Solo las cuentas que marques abajo</div></div>
+          </label>
+        </div>
+        <div id="shareUsersBox" style="display:${modeVal === 'pick' ? 'block' : 'none'}; max-height:30vh; overflow-y:auto; margin-bottom:12px;">
+          ${userChecks}
+        </div>
+        <button class="green" style="width:100%; padding:11px; font-size:14px;" onclick="saveShareSelection(${plIdx})">✅ Guardar</button>`;
+      document.getElementById('shareModal').style.display = 'flex';
+    }
+
+    function toggleShareUserList() {
+      const sel = document.querySelector('input[name="shareMode"]:checked')?.value || 'private';
+      const box = document.getElementById('shareUsersBox');
+      if (box) box.style.display = (sel === 'pick') ? 'block' : 'none';
+    }
+
+    async function saveShareSelection(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl) return;
+      const sel = document.querySelector('input[name="shareMode"]:checked')?.value || 'private';
+      let shareWith = [];
+      if (sel === 'all') {
+        shareWith = ['*'];
+      } else if (sel === 'pick') {
+        document.querySelectorAll('.share-user-chk:checked').forEach(el => shareWith.push(el.value));
+        if (!shareWith.length) { showToast('Marca al menos un usuario o elige Privada'); return; }
+      }
+      pl.shareWith = shareWith;
+      savePersonalPlaylistsToPC();
+      try {
+        await fetch('/api/shared_playlists', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Radio-Pin': PIN },
+          body: JSON.stringify(
+            shareWith.length
+              ? { op: 'publish', id: pl.id, name: pl.name, tracks: pl.tracks || [], shareWith }
+              : { op: 'delete', id: pl.id }
+          )
+        });
+        await fetchSharedPlaylists();
+        closeShareModal();
+        showToast(
+          sel === 'all' ? `🌐 "${pl.name}" compartida con TODOS` :
+          sel === 'pick' ? `👥 "${pl.name}" compartida con ${shareWith.length} usuario(s)` :
+          `🔒 "${pl.name}" ahora es privada`
+        );
+      } catch (_) {
+        showToast('Error guardando configuración de compartido');
+      }
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').style.display = 'none';
+    }
+
+    function pRenamePlaylist(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl) return;
+      const newName = prompt('Nuevo nombre para esta lista:', pl.name);
+      if (!newName || !newName.trim()) return;
+      pl.name = newName.trim();
+      if (pActivePlaylistId === pl.id) { pActivePlaylistName = pl.name; updateActivePlaylistBadge(); }
+      savePersonalPlaylistsToPC();
+      syncPlaylistIfShared(pl);
+      renderPersonalPlaylists();
+      openPListDetail(plIdx);
+      showToast('✏️ Lista renombrada');
+    }
+
+    function pEditAddSearchInput(plIdx) {
+      clearTimeout(pEditAddSearchTimer);
+      pEditAddSearchTimer = setTimeout(async () => {
+        const inp = document.getElementById('pEditAddInput');
+        const resBox = document.getElementById('pEditAddResults');
+        if (!inp || !resBox) return;
+        const q = inp.value.trim();
+        if (q.length < 2) { resBox.innerHTML = ''; return; }
+        resBox.innerHTML = '<div style="font-size:11px; color:var(--muted); padding:6px;">Buscando...</div>';
+        try {
+          const res = await fetch(`/api/library?q=${encodeURIComponent(q)}&offset=0&limit=12`, { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+          const data = await res.json();
+          pEditAddResults = data.items || [];
+          resBox.innerHTML = pEditAddResults.map((it, idx) => `
+            <div class="q-item" style="margin-bottom:4px; padding:6px 8px;">
+              <div class="q-meta">
+                <div class="q-title" style="font-size:12px;">${(it.t || '').replace(/</g,'&lt;')}</div>
+                <div class="q-sub" style="font-size:10px;">${resolveDisplayArtistJs(it.a, it.f).replace(/</g,'&lt;')}</div>
+              </div>
+              <button class="green" style="padding:4px 9px; font-size:11px;" onclick="pAddTrackDirectlyToPlaylist(${plIdx}, ${idx})">➕</button>
+            </div>`).join('') || '<div style="font-size:11px; color:var(--muted); padding:6px;">Sin resultados en el PC</div>';
+        } catch (_) {}
+      }, 220);
+    }
+
+    function pAddTrackDirectlyToPlaylist(plIdx, resIdx) {
+      const pl = pPlaylists[plIdx];
+      const tr = pEditAddResults[resIdx];
+      if (!pl || !tr) return;
+      if (!Array.isArray(pl.tracks)) pl.tracks = [];
+      pl.tracks.push({ i: tr.i, t: tr.t, a: tr.a, f: tr.f || '', d: tr.d || 0, p: tr.p || '' });
+      savePersonalPlaylistsToPC();
+      syncPlaylistIfShared(pl);
+      renderPersonalPlaylists();
+      openPListDetail(plIdx);
+      showToast(`➕ Agregada a "${pl.name}"`);
+    }
+
+    function openPListDetail(plIdx) {
+      const pl = pPlaylists[plIdx];
+      if (!pl) return;
+      const tracks = pl.tracks || [];
+      document.getElementById('pListModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:6px;">
+          <div style="font-size:16px; font-weight:800; color:var(--green); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📋 ${(pl.name || '').replace(/</g,'&lt;')} (${tracks.length})</div>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button style="padding:5px 8px; font-size:12px;" title="Renombrar" onclick="pRenamePlaylist(${plIdx})">✏️</button>
+            <button style="padding:5px 8px; font-size:12px; color:#d8b4fe;" title="Compartir" onclick="openShareModal(${plIdx})">🤝</button>
+            <button onclick="closePListModal()" style="padding:5px 9px;">✕</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <button class="green" style="flex:1;" onclick="closePListModal(); pPlayPlaylist(${plIdx}, false)">▶ Reproducir</button>
+          <button style="flex:1;" onclick="closePListModal(); pPlayPlaylist(${plIdx}, true)">🔀 Aleatorio</button>
+          <button class="primary" style="width:100%;" onclick="closePListModal(); savePlaylistOffline(${plIdx})">📥 Guardar toda la lista SIN INTERNET en este móvil</button>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:10px;">
+          <div style="font-size:11px; font-weight:700; color:var(--green); margin-bottom:4px;">➕ Agregar canciones a esta lista</div>
+          <input id="pEditAddInput" type="search" placeholder="Escribe canción o artista para agregar..." oninput="pEditAddSearchInput(${plIdx})" style="margin-bottom:4px; padding:7px 10px; font-size:12px;" />
+          <div id="pEditAddResults" style="max-height:150px; overflow-y:auto;"></div>
+        </div>
+        <div style="max-height:36vh; overflow-y:auto;">` +
+        (tracks.map((t, ti) => `
+          <div class="q-item" style="margin-bottom:5px;">
+            <div class="q-meta">
+              <div class="q-title">${ti + 1}. ${(t.t || '').replace(/</g,'&lt;')}</div>
+              <div class="q-sub">${resolveDisplayArtistJs(t.a, t.f).replace(/</g,'&lt;')}</div>
+            </div>
+            <button class="danger" style="padding:4px 8px; font-size:11px;" title="Quitar de la lista" onclick="pRemoveFromPlaylist(${plIdx}, ${ti})">✕</button>
+          </div>
+        `).join('') || '<p style="color:var(--muted); font-size:12px;">Sin canciones aún. Usa el buscador de arriba para agregar.</p>') +
+        `</div>`;
+      document.getElementById('pListModal').style.display = 'flex';
+    }
+
+    function pRemoveFromPlaylist(plIdx, trIdx) {
+      if (!pPlaylists[plIdx]) return;
+      pPlaylists[plIdx].tracks.splice(trIdx, 1);
+      savePersonalPlaylistsToPC();
+      syncPlaylistIfShared(pPlaylists[plIdx]);
+      renderPersonalPlaylists();
+      openPListDetail(plIdx);
+    }
+
+    function closePListModal() {
+      document.getElementById('pListModal').style.display = 'none';
+    }
+
+    function onPersonalSearchInput() {
+      clearTimeout(pSearchTimer);
+      pSearchTimer = setTimeout(() => loadPersonalLibraryPage(true), 240);
+    }
+
+    async function loadPersonalLibraryPage(reset) {
+      if (!PIN) return;
+      if (reset) { pLibOffset = 0; pLibItems = []; }
+      const q = (document.getElementById('pSearchInput')?.value || '').trim();
+      try {
+        const res = await fetch(`/api/library?q=${encodeURIComponent(q)}&offset=${pLibOffset}&limit=50`, {
+          headers: { 'X-Radio-Pin': PIN }, cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        pLibTotal = data.total || 0;
+        pLibMatched = data.matched || 0;
+        const batch = data.items || [];
+        pLibItems = reset ? batch : pLibItems.concat(batch);
+        pLibOffset = pLibItems.length;
+        renderPersonalSearch();
+      } catch (_) {}
+    }
+
+    function renderPersonalSearch() {
+      const q = (document.getElementById('pSearchInput')?.value || '').trim();
+      const cntEl = document.getElementById('pLibCountTxt');
+      if (cntEl) cntEl.textContent = q ? `${pLibMatched} de ${pLibTotal}` : `${pLibTotal} temas`;
+      const box = document.getElementById('pSearchResults');
+      const ytBox = document.getElementById('pYtFallbackBox');
+      if (!box) return;
+
+      if (pLibItems.length === 0 && q.length >= 2) {
+        box.innerHTML = `<div class="card" style="text-align:center; padding:14px; border-color:rgba(251,191,36,0.4);">
+          <div style="font-size:13px; font-weight:700; color:#fde68a;">No se encontró "${q.replace(/</g,'&lt;')}" en tu PC</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">Buscando en YouTube abajo para descargarla directo a tu ordenador...</div>
+        </div>`;
+        if (pYtLastQ !== q) searchPersonalYouTube(q);
+      } else {
+        box.innerHTML = pLibItems.map((it, idx) => {
+          const dispA = resolveDisplayArtistJs(it.a, it.f);
+          const hotBadge = (it.plays > 5) ? `<span class="badge-live" style="background:rgba(251,191,36,0.2); color:#fde68a; border-color:rgba(251,191,36,0.45);">🔥 ${it.plays}x</span>` : '';
+          return `
+            <div class="q-item">
+              <button class="green" style="padding:7px 9px; font-size:12px; flex-shrink:0;" title="Escuchar en mi móvil" onclick="pPlaySearchItem(${idx})">▶</button>
+              <div class="q-meta">
+                <div class="q-title">${(it.t || '').replace(/</g,'&lt;')}${hotBadge}</div>
+                <div class="q-sub"><b>${dispA.replace(/</g,'&lt;')}</b>${it.d ? ' · ' + fmtDur(it.d) : ''}</div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button style="padding:6px 8px; font-size:11px; color:var(--cyan);" title="Agregar a cola personal" onclick="pAddSearchToQueue(${idx})">+Cola</button>
+                <button class="primary" style="padding:6px 8px; font-size:11px;" title="Agregar a una lista personal" onclick="pOpenAddToPlaylist(${idx})">📋</button>
+              </div>
+            </div>`;
+        }).join('') || '<p style="color:var(--muted); text-align:center; padding:20px;">Escribe para buscar entre tus canciones.</p>';
+
+        if (q.length >= 2) {
+          box.innerHTML += `<button style="width:100%; margin-top:6px; font-size:12px; color:#fca5a5;" onclick="searchPersonalYouTube(document.getElementById('pSearchInput').value)">🔍 ¿No está? Buscar en YouTube para descargar a tu PC</button>`;
+        } else if (ytBox) {
+          ytBox.style.display = 'none';
+          pYtLastQ = '';
+        }
+      }
+      const more = document.getElementById('pLoadMoreBtn');
+      if (more) more.style.display = (pLibItems.length < pLibMatched) ? 'block' : 'none';
+    }
+
+    function pPlaySearchItem(idx) {
+      const it = pLibItems[idx];
+      if (!it) return;
+      const existing = pQueue.findIndex(x => x.p === it.p);
+      if (existing >= 0) { pPlayIndex(existing); }
+      else { pQueue.push(it); pPlayIndex(pQueue.length - 1); }
+      openTab('p-player', document.querySelector('#navPersonal button'));
+    }
+
+    function pAddSearchToQueue(idx) {
+      const it = pLibItems[idx];
+      if (!it) return;
+      if (!pQueue.some(x => x.p === it.p)) pQueue.push(it);
+      renderPersonalQueue();
+      showToast('➕ Añadida a tu cola personal');
+    }
+
+    function pOpenAddToPlaylist(idx) {
+      const it = pLibItems[idx];
+      if (!it) return;
+      const btns = pPlaylists.map((pl, pi) =>
+        `<button style="width:100%; text-align:left; margin-bottom:6px;" onclick="pCommitAddToPlaylist(${pi}, ${idx})">📋 ${(pl.name || '').replace(/</g,'&lt;')} (${(pl.tracks || []).length} pistas)</button>`
+      ).join('');
+      document.getElementById('pListModalBody').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:14px; font-weight:700;">Agregar "${(it.t || '').replace(/</g,'&lt;')}" a:</div>
+          <button onclick="closePListModal()" style="padding:5px 9px;">✕</button>
+        </div>
+        ${btns}
+        <button class="green" style="width:100%; margin-top:4px;" onclick="pCreateAndAddToPlaylist(${idx})">➕ Crear lista nueva con esta canción...</button>`;
+      document.getElementById('pListModal').style.display = 'flex';
+    }
+
+    function pCommitAddToPlaylist(plIdx, searchIdx) {
+      const it = pLibItems[searchIdx];
+      const pl = pPlaylists[plIdx];
+      if (!it || !pl) return;
+      if (!pl.tracks.some(x => x.p === it.p)) pl.tracks.push(it);
+      savePersonalPlaylistsToPC();
+      renderPersonalPlaylists();
+      closePListModal();
+      showToast('✅ Guardada en "' + pl.name + '"');
+    }
+
+    function pCreateAndAddToPlaylist(searchIdx) {
+      const it = pLibItems[searchIdx];
+      const name = prompt('Nombre de la nueva lista personal:');
+      if (!name || !name.trim() || !it) return;
+      pPlaylists.unshift({ id: 'pl_' + Date.now(), name: name.trim(), tracks: [it] });
+      savePersonalPlaylistsToPC();
+      renderPersonalPlaylists();
+      closePListModal();
+      showToast('✅ Lista "' + name.trim() + '" creada en tu PC');
+    }
+
+    let pYtLimit = 20;
+    let pDownloadedItems = {};
+
+    function clearPersonalSearch() {
+      const el = document.getElementById('pSearchInput');
+      if (el) { el.value = ''; el.focus(); }
+      pYtLastQ = '';
+      pYtLimit = 20;
+      const box = document.getElementById('pYtFallbackBox');
+      if (box) box.style.display = 'none';
+      loadPersonalLibraryPage(true);
+    }
+
+    function loadMoreYouTubePersonal() {
+      pYtLimit = Math.min(60, pYtLimit + 20);
+      searchPersonalYouTube(document.getElementById('pSearchInput')?.value || pYtLastQ, pYtLimit);
+    }
+
+    async function searchPersonalYouTube(q, limitOverride) {
+      const box = document.getElementById('pYtFallbackBox');
+      const st = document.getElementById('pYtStatus');
+      const resEl = document.getElementById('pYtResults');
+      const moreBtn = document.getElementById('pYtLoadMoreBtn');
+      if (!q || q.length < 2) { if (box) box.style.display = 'none'; return; }
+      if (!limitOverride) pYtLimit = 20;
+      const lim = limitOverride || pYtLimit;
+      box.style.display = 'block';
+      st.textContent = 'Buscando...';
+      if (lim <= 20) resEl.innerHTML = '<p style="font-size:12px; color:var(--muted);">Buscando en YouTube...</p>';
+      pYtLastQ = q;
+      try {
+        const res = await fetch(`/api/yt_search?q=${encodeURIComponent(q)}&limit=${lim}`, { headers: { 'X-Radio-Pin': PIN }, cache: 'no-store' });
+        const data = await res.json();
+        if (pYtLastQ !== q) return;
+        pYtCache = data.items || [];
+        st.textContent = `${pYtCache.length} opciones`;
+        if (moreBtn) moreBtn.style.display = (pYtCache.length >= lim && lim < 60) ? 'block' : 'none';
+        resEl.innerHTML = pYtCache.map((it, idx) => {
+          const hasLocal = !!it.alreadyLocal && !!it.localPath;
+          if (hasLocal) {
+            pDownloadedItems[idx] = { i: it.localIndex, t: it.localTitle || it.title, a: it.localArtist || it.artist, f: it.artist, d: it.duration || 0, p: it.localPath };
+          }
+          return `
+          <div class="q-item" style="margin-bottom:6px; border-color:${hasLocal ? 'rgba(16,185,129,0.45)' : 'transparent'};">
+            <div class="q-meta">
+              <div class="q-title">${(it.title || '').replace(/</g,'&lt;')}${hasLocal ? '<span class="badge-played">✓ YA DESCARGADA</span>' : ''}</div>
+              <div class="q-sub">📁 ${(it.artist || 'Varios').replace(/</g,'&lt;')}${it.duration ? ' · ' + fmtDur(it.duration) : ''}</div>
+            </div>
+            <div id="pYtAct_${idx}" style="display:flex; gap:4px; flex-shrink:0;">
+              ${hasLocal
+                ? `<button style="padding:5px 7px; font-size:11px; color:var(--cyan);" onclick="pAddDownloadedToQueue(${idx})">+Cola</button>
+                   <button class="primary" style="padding:5px 7px; font-size:11px;" onclick="pAddDownloadedToPlaylist(${idx})">📋</button>`
+                : `<button class="green" style="padding:6px 10px; font-size:11px;" onclick="pDownloadFromYt(${idx})">⬇️ A mi PC</button>`}
+            </div>
+          </div>`;
+        }).join('') || '<p style="font-size:12px; color:var(--muted);">Sin resultados en YouTube.</p>';
+      } catch (_) { st.textContent = 'Error'; }
+    }
+
+    function pDownloadFromYt(idx) {
+      const it = pYtCache[idx];
+      if (!it) return;
+      sendCmd('download_youtube_track', { videoId: it.id || '', artist: it.artist, title: it.title, addToQueue: false });
+      showToast(`⬇️ Descargando "${it.title}" en tu PC (${it.artist})...`);
+      const actEl = document.getElementById('pYtAct_' + idx);
+      if (actEl) actEl.innerHTML = '<span style="font-size:11px; color:var(--cyan);">⏳ Bajando...</span>';
+      pollDownloadedTrack(it.title, it.artist, (found) => {
+        // Always refresh local search list so newly downloaded tracks become searchable immediately!
+        loadPersonalLibraryPage(true);
+        if (!actEl) return;
+        if (found) {
+          pDownloadedItems[idx] = found;
+          actEl.innerHTML = `
+            <button style="padding:5px 7px; font-size:11px; color:var(--cyan);" onclick="pAddDownloadedToQueue(${idx})">✅ +Cola</button>
+            <button class="primary" style="padding:5px 7px; font-size:11px;" onclick="pAddDownloadedToPlaylist(${idx})">📋 Lista</button>`;
+          showToast(`✅ "${it.title}" descargada — ya puedes agregarla a tu lista`);
+        } else {
+          actEl.innerHTML = `<button style="padding:5px 7px; font-size:10px; color:var(--cyan);" onclick="loadPersonalLibraryPage(true); showToast('🔄 Lista local actualizada');">🔄 Actualizar</button>`;
+        }
+      });
+    }
+
+    function pAddDownloadedToQueue(idx) {
+      const tr = pDownloadedItems[idx];
+      if (!tr) return;
+      if (!pQueue.some(x => x.p === tr.p)) pQueue.push(tr);
+      renderPersonalQueue();
+      showToast('➕ Añadida a tu cola personal');
+    }
+
+    function pAddDownloadedToPlaylist(idx) {
+      const tr = pDownloadedItems[idx];
+      if (!tr) return;
+      pLibItems.push(tr);
+      pOpenAddToPlaylist(pLibItems.length - 1);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    if (PIN) { refreshState(); fetchPersonalPlaylists(); }
+    restorePersonalSession();
+    refreshOfflineSavedSet();
+    if (currentAppMode === 'personal') setAppMode('personal');
+    setInterval(refreshState, 3000);
+  </script>
+</body>
+</html>

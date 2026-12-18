@@ -1,0 +1,66 @@
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "DjButton.h"
+#include "../services/LanguageManager.h"
+#include <functional>
+
+class TopBarComponent : public juce::Component,
+                        public juce::Timer,
+                        public LanguageManager::Listener
+{
+public:
+    TopBarComponent();
+    ~TopBarComponent() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+    void timerCallback() override;
+    void languageChanged() override;
+    void refreshLanguage();
+
+    void setRecordingState(bool recording, double elapsedSeconds = 0.0);
+    bool isRecordingActive() const { return isRecording; }
+    void setFxActive(bool active);
+    void setSmpActive(bool active);
+    void setChatActive(bool active);
+    void setRadioState(bool streaming, bool connected, const juce::String& status, double elapsedSeconds = 0.0);
+    void setUpdateAvailable(bool available);
+
+    std::function<void()> onRecClicked;
+    std::function<void()> onFxClicked;
+    std::function<void()> onSmpClicked;
+    std::function<void()> onChatClicked;
+    std::function<void()> onRadioClicked;
+    std::function<void()> onSettingsClicked;
+    std::function<void()> onFullscreenClicked;
+    std::function<void()> onUpdateClicked;
+
+private:
+    void updateClock();
+    void updateMemoryUsage();
+    double getProcessMemoryMB();
+
+    // Left buttons
+    DjButton recButton;
+    DjButton fxButton;
+    DjButton smpButton;
+    DjButton chatButton;
+    DjButton radioButton;
+
+    // Center logo
+    juce::Label brandLabel;
+
+    // Right elements
+    juce::Label ramLabel;
+    juce::Label clockLabel;
+    DjButton layoutBadge;
+    DjButton updateButton;
+    DjButton settingsButton;
+    DjButton fullscreenButton;
+
+    bool isRecording { false };
+    double currentRecSeconds { 0.0 };
+    juce::String timeString;
+    juce::String memoryString;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TopBarComponent)
+};

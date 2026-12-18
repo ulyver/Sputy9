@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radio Patiperro Power by DZL — En Vivo</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: #131724;
+      --accent: #a855f7;
+      --emerald: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 20px;
+    }
+    .player-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .now-playing {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+    .np-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; }
+    .np-title { font-size: 15px; font-weight: 600; word-break: break-word; }
+    audio { width: 100%; margin-bottom: 14px; border-radius: 8px; }
+    .stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="player-card">
+    <div class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">CONECTANDO...</span></div>
+    <h1 id="stationName">Radio Patiperro Power by DZL</h1>
+    <p class="subtitle" id="stationDesc">Radio Online Automatizada &bull; Power by DZL</p>
+
+    <div class="now-playing">
+      <div class="np-label">Sonando Ahora</div>
+      <div class="np-title" id="nowPlaying">Esperando señal de Radio Patiperro Power by DZL...</div>
+    </div>
+
+    <audio id="audio" controls preload="none">
+      <source src="/radio.ogg" type="audio/ogg" />
+      Tu navegador no soporta audio HTML5 OGG.
+    </audio>
+
+    <div class="stats">
+      <span id="listeners">Oyentes: --</span>
+      <span id="genre">Género: Electronic</span>
+    </div>
+  </div>
+
+  <script>
+    async function pollIcecast() {
+      try {
+        const res = await fetch('/status-json.xsl', { cache: 'no-store' });
+        const data = await res.json();
+        const src = data?.icestats?.source;
+        const mount = Array.isArray(src) ? src.find(s => (s.listenurl || '').endsWith('/radio.ogg')) || src[0] : src;
+
+        if (mount) {
+          document.getElementById('statusText').textContent = 'EN VIVO (ON AIR)';
+          document.getElementById('stationName').textContent = mount.server_name || 'Radio Patiperro Power by DZL';
+          document.getElementById('stationDesc').textContent = mount.server_description || 'Radio Online Automatizada • Power by DZL';
+          document.getElementById('nowPlaying').textContent = mount.title || mount.yp_currently_playing || 'Sesión DJ en directo';
+          document.getElementById('listeners').textContent = 'Oyentes: ' + (mount.listeners ?? 0);
+          document.getElementById('genre').textContent = 'Género: ' + (mount.genre || 'DJ Mix');
+        } else {
+          document.getElementById('statusText').textContent = 'FUERA DEL AIRE';
+          document.getElementById('nowPlaying').textContent = 'Inicia RADIO en DiscNativePro para transmitir';
+        }
+      } catch (e) {
+        document.getElementById('statusText').textContent = 'SIN CONEXIÓN';
+      }
+    }
+    pollIcecast();
+    setInterval(pollIcecast, 5000);
+  </script>
+</body>
+</html>
